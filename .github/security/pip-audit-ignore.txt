@@ -1,0 +1,10 @@
+# pip-audit per-CVE ignore list. One CVE id per line. Lines starting with
+# `#` are comments and are skipped. Add a justification + tracking issue
+# (or a sunset date) above every entry so the next owner can audit it.
+#
+# Format:
+#   # CVE-XXXX-NNNN — short reason; tracking issue / fix ETA.
+#   CVE-XXXX-NNNN
+#
+# Currently empty for the harness scaffold — add entries as upstream
+# advisories require.
