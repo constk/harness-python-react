@@ -10,7 +10,11 @@
       "Pre-commit",
       "Branch-protection contexts sync",
       "Commit-type sync",
-      "Lint PR title (conventional commits)"
+      "Lint PR title (conventional commits)",
+      "Secret scan (gitleaks)",
+      "Python deps (pip-audit)",
+      "Frontend deps (npm audit)",
+      "Container image scan (trivy)"
     ]
   },
   "enforce_admins": false,
