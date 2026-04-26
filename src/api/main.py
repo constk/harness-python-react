@@ -12,6 +12,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from src.api.routes import router as v1_router
 from src.api.sessions import SessionStore
+from src.observability.logging import setup_logging
+from src.observability.tracing import (
+    instrument_fastapi,
+    instrument_httpx,
+    setup_tracing,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -36,6 +42,10 @@ def _package_version() -> str:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan: initialise process-wide services on startup."""
+    setup_tracing()
+    setup_logging()
+    instrument_httpx()
+    instrument_fastapi(app)
     app.state.session_store = SessionStore()
     logger.info("harness-python-react API started (v%s)", _package_version())
     yield
