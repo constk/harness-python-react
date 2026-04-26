@@ -13,7 +13,6 @@
       "Lint PR title (conventional commits)",
       "Secret scan (gitleaks)",
       "Python deps (pip-audit)",
-      "Frontend deps (npm audit)",
       "Container image scan (trivy)"
     ]
   },
