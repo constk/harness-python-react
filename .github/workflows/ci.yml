@@ -54,11 +54,7 @@ jobs:
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
-    # Runs the suite with coverage. Until ticket #17 lands real source under
-    # src/, the template has no measurable coverage; pyproject.toml's
-    # [tool.coverage.report].fail_under stays at 75 (the eventual target),
-    # while CI uses --cov-fail-under=0 so the empty scaffold doesn't fail.
-    # When #17 + #18 ship real source + tests, drop the override here.
+    # Enforces [tool.coverage.report].fail_under from pyproject.toml (75%).
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57  # v8
@@ -66,7 +62,7 @@ jobs:
         with:
           python-version: "3.14"
       - run: uv sync --frozen --extra dev
-      - run: uv run pytest tests/ --cov=src --cov-report=term-missing --cov-fail-under=0
+      - run: uv run pytest tests/ --cov=src --cov-report=term-missing
 
   architecture:
     name: Architecture (import-linter)

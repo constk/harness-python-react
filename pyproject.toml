@@ -30,7 +30,10 @@ classifiers = [
 ]
 dependencies = [
     "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
     "pydantic>=2.11.0",
+    "pydantic-settings>=2.9.0",
+    "httpx>=0.28.1",
 ]
 
 [project.optional-dependencies]
