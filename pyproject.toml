@@ -1,0 +1,42 @@
+[project]
+name = "harness-python-react"
+version = "0.1.0"
+description = "Production-quality LLM-driven coding harness — Python (FastAPI) backend, Vite + React + TypeScript frontend."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Constantinos Koutsakis", email = "constantinos.koutsakis@gmail.com" },
+]
+keywords = [
+    "template",
+    "harness",
+    "llm-coding",
+    "claude-code",
+    "fastapi",
+    "react",
+    "vite",
+    "typescript",
+    "opentelemetry",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development",
+]
+dependencies = [
+    "fastapi>=0.115.0",
+    "pydantic>=2.11.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/constk/harness-python-react"
+Repository = "https://github.com/constk/harness-python-react"
+Issues = "https://github.com/constk/harness-python-react/issues"
+
+[tool.uv]
+package = false
