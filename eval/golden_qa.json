@@ -1,0 +1,11 @@
+[
+  {
+    "id": "echo-hello",
+    "question": "echo hello",
+    "category": "smoke",
+    "expected_answer": "hello",
+    "tolerance": "exact_match",
+    "difficulty": "easy",
+    "notes": "Trivial example: exercises the runner without an LLM call."
+  }
+]
