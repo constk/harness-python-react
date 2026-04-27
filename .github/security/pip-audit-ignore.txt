@@ -1,0 +1,12 @@
+# pip-audit per-CVE ignore list. One CVE id per line. Lines starting with
+# `#` are comments and are skipped. Add a justification + tracking issue
+# (or a sunset date) above every entry so the next owner can audit it.
+#
+# Format:
+#   # CVE-XXXX-NNNN — short reason; tracking issue / fix ETA.
+#   CVE-XXXX-NNNN
+
+# CVE-2026-3219 — pip 26.0.1; advisory disclosed April 2026, blocks every
+# build until pip 26.0.2+ ships in the GHA tool cache. Remove once
+# `actions/setup-python` upgrades the bundled pip.
+CVE-2026-3219

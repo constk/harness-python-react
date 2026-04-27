@@ -1,0 +1,2 @@
+# Block the "open a blank issue" option so everything gets structured.
+blank_issues_enabled: false

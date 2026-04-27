@@ -1,0 +1,8 @@
+dist/
+build/
+node_modules/
+coverage/
+*.min.js
+*.min.css
+package-lock.json
+.vite/

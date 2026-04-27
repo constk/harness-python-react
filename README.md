@@ -1,1 +1,135 @@
 # harness-python-react
+
+[![CI](https://github.com/constk/harness-python-react/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/constk/harness-python-react/actions/workflows/ci.yml)
+[![Security](https://github.com/constk/harness-python-react/actions/workflows/security.yml/badge.svg?branch=develop)](https://github.com/constk/harness-python-react/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
+[![Node 24 LTS](https://img.shields.io/badge/node-24%20LTS-43853d.svg)](https://nodejs.org/)
+[![React 19.2](https://img.shields.io/badge/react-19.2-61dafb.svg)](https://react.dev/)
+[![Coverage 98%](https://img.shields.io/badge/coverage-98%25-brightgreen.svg)](docs/HARNESS.md)
+
+> A production-quality coding harness for Python (FastAPI) + Vite/React/TypeScript projects. Designed for LLM-driven development: every gate — lint, types, architecture, security, eval — is enforced mechanically so code quality stays consistent across many human and AI contributors.
+
+## What ships
+
+- **Backend:** Python 3.14, FastAPI, Pydantic v2 (`StrictModel` base), `uv` deps, OpenTelemetry SDK + OTLP exporter, structured JSON logs, generic tool-registry pattern.
+- **Frontend:** Node 24 LTS, React 19.2, Vite 8, TypeScript strict, ESLint 10 flat config, Prettier, Vitest + jsdom + Testing Library.
+- **Eval harness:** provider-agnostic runner + LLM-judge `Protocol`, three tolerance modes (exact / numeric / semantic), one example golden case, nightly workflow (disabled by default).
+- **CI:** 15 required status checks across `ci.yml` (lint/format, mypy strict, unit tests, coverage ≥75%, import-linter architecture, pre-commit, frontend build, frontend quality, branch-protection sync, commit-type sync) + `security.yml` (gitleaks, pip-audit, npm audit, trivy) + PR-title lint.
+- **Release:** tag-triggered workflow that builds the image, pushes to `ghcr.io`, generates a CycloneDX SBOM, and publishes the GitHub Release.
+- **Agent integration:** `.claude/hooks/` (forbidden-flag blocker, secret scan, formatter dispatch, SessionStart context) + six auto-activating skills (architect / code-reviewer / devops / frontend / qa-engineer / technical-writer).
+- **Docker:** multi-stage Dockerfile (non-root, healthcheck), `docker compose up` boots app + frontend + Jaeger.
+
+## Quickstart
+
+```sh
+git clone https://github.com/constk/harness-python-react.git
+cd harness-python-react
+
+uv sync --extra dev
+uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+(cd frontend && npm ci)
+
+docker compose up   # backend :8000, frontend :5173, Jaeger :16686
+```
+
+The pre-push gate is `just check` (= ruff + mypy + import-linter + pytest). For frontend changes add `just frontend-check`.
+
+## Screenshots
+
+### `just check` — local pre-push gate
+
+What every contributor sees before pushing:
+
+```text
+$ uv run --frozen ruff check .
+All checks passed!
+
+$ uv run --frozen ruff format --check .
+37 files already formatted
+
+$ uv run --frozen mypy --strict src/ tests/
+Success: no issues found in 31 source files
+
+$ uv run --frozen lint-imports
+Analyzed 24 files, 15 dependencies.
+
+src layers flow one-way (api/eval -> agent -> tools -> data -> observability ->
+models) KEPT
+src.models depends on nothing in src/ KEPT
+
+Contracts: 2 kept, 0 broken.
+
+$ uv run --frozen pytest tests/ --cov=src --cov-report=term
+============================= 40 passed in 0.75s ==============================
+TOTAL                             221      3    99%
+Required test coverage of 75.0% reached. Total coverage: 98.64%
+```
+
+### CI on a sample PR
+
+Eight backend + two frontend + four security jobs all green on every PR:
+
+![CI status](docs/images/ci-green.png)
+
+> **Capture:** open <https://github.com/constk/harness-python-react/actions/workflows/ci.yml>, click any green run on `develop`, screenshot the job-list panel. Save as `docs/images/ci-green.png`.
+
+### Hello page (`docker compose up`)
+
+The scaffold's React page hits `/api/v1/health` on load and renders the version + status badge:
+
+![Hello page](docs/images/hello-page.png)
+
+> **Capture:** `docker compose up`, open <http://localhost:5173>, screenshot.
+
+### Jaeger trace for `/api/v1/health`
+
+OTel auto-instrumentation produces one span per request, exported via OTLP gRPC to the local Jaeger:
+
+![Jaeger trace](docs/images/jaeger-trace.png)
+
+> **Capture:** with the stack running, hit `/api/v1/health` once, then open <http://localhost:16686>, select service `harness-python-react`, click the most recent trace, screenshot the span timeline.
+
+## Why a harness
+
+The differentiator isn't the scaffold — it's that every layer of the pipeline catches a different failure class **without relying on the human or LLM coder remembering to run anything**. The same posture protects code regardless of who wrote it.
+
+See [`docs/HARNESS.md`](docs/HARNESS.md) for the full umbrella. Highlights:
+
+- **Pydantic `StrictModel` everywhere a contract crosses a seam** (rejects unknown keys at construction).
+- **`import-linter` enforces one-way layer flow** (`api | eval → agent → tools → data → observability → models`).
+- **Three independent secret scans** (PreToolUse hook → pre-commit gitleaks → CI gitleaks).
+- **Two meta-gates** that catch *drift in the gates themselves*: `Branch-protection contexts sync` (workflow jobs vs branch-protection JSON) and `Commit-type sync` (commitizen schema vs PR-title allowlist).
+- **CycloneDX SBOM attached to every release** for supply-chain attestation.
+
+## Documentation
+
+| File | Purpose |
+|---|---|
+| [`docs/HARNESS.md`](docs/HARNESS.md) | Umbrella: every control + where it lives |
+| [`docs/INVARIANTS.md`](docs/INVARIANTS.md) | The numbered load-bearing rules |
+| [`docs/BOUNDARIES.md`](docs/BOUNDARIES.md) | Module layering + the import-linter contracts |
+| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Local setup, branching, justfile, CI |
+| [`docs/EVAL_HARNESS.md`](docs/EVAL_HARNESS.md) | Eval flywheel + opt-in for the nightly workflow |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model + defence-in-depth map |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Scaffold-level component view |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branching, commit format, PR flow |
+| [`CLAUDE.md`](CLAUDE.md) | Agent-facing project instructions |
+
+## Versions
+
+Verified April 2026 (`endoflife.date`):
+
+| Layer | Version | Sunset |
+|---|---|---|
+| Python | 3.14.4 | active feature release |
+| Node LTS | 24.15.0 | through 2028-04-30 |
+| React | 19.2.5 | current stable |
+| Vite | 8.x | current stable |
+| TypeScript | 6.x | current stable |
+
+Bump together (Python in `pyproject.toml`, Node in `frontend/package.json`, both in `Dockerfile` + the CI matrix). Document the bump in `docs/DEVELOPMENT.md`.
+
+## License
+
+[MIT](LICENSE).

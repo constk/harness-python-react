@@ -1,0 +1,52 @@
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# CI / repo policy (not needed inside the image)
+.github/
+
+# Dev tooling
+.claude/
+.vscode/
+.idea/
+.editorconfig
+.pre-commit-config.yaml
+justfile
+
+# Python build / cache artefacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Virtualenvs
+.venv/
+venv/
+env/
+ENV/
+
+# Node (built into the frontend stage; not needed in the python stage)
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Tests / docs / eval — not part of the runtime image
+tests/
+docs/
+eval/
+
+# Local env files
+.env
+.envrc
+
+# OS
+.DS_Store
+Thumbs.db
