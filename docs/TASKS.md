@@ -60,7 +60,7 @@ Source of truth for the harness extraction. Cross-referenced with the [issues](h
 | # | Title | Size | Priority | Depends | Status |
 |---|---|---|---|---|---|
 | 21 | `feat: frontend scaffold (Vite + React 19.2 + TS strict, eslint flat + prettier + vitest)` | M | Critical | #1 | ✅ |
-| 22 | `feat: typed SSE client primitive (port from Teller, .ts)` | S | High | #21 | ✅ |
+| 22 | `feat: typed SSE client primitive (typed POST + ReadableStream)` | S | High | #21 | ✅ |
 | 23 | `feat: hello page hitting /api/v1/health + CSS-variable palette + sample component test` | S | Medium | #21, #22 | ✅ |
 
 ### Phase 6 — Eval scaffolding

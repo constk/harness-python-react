@@ -18,4 +18,4 @@ Released versions are drafted automatically by [release-drafter](https://github.
 
 ### Notes
 
-- This template was extracted from a financial-agent take-home (Teller) and generalised. The harness is the product; the scaffold exists so every gate has something to operate on.
+- This template was extracted from a prior LLM-coded project and generalised. The harness is the product; the scaffold exists so every gate has something to operate on.

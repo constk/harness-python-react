@@ -57,7 +57,7 @@ The template's runtime architecture is intentionally small — one backend servi
 | `src/api/sessions.py` | In-memory dict | Redis or DB-backed store |
 | `eval/golden_qa.json` | One echo case | 15-50 cases by category |
 
-The layered import-linter contract lets each slot grow without coordination — adding `src/data/duckdb_client.py` doesn't trigger any change in `src/models/` or `src/api/`.
+The layered import-linter contract lets each slot grow without coordination — adding `src/data/db_client.py` doesn't trigger any change in `src/models/` or `src/api/`.
 
 ## Request lifecycle (scaffold)
 
