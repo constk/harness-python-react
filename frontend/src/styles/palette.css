@@ -1,0 +1,64 @@
+/* ==========================================================================
+   harness-python-react — design tokens
+   CSS-variable palette: every colour, space, radius, and transition lives
+   here so a theme swap is a one-file edit. Light is the default; toggle
+   `data-theme="dark"` on <html> to switch.
+   ========================================================================== */
+
+:root {
+  /* Surfaces */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fb;
+  --bg-tertiary: #f0f1f4;
+  --bg-surface: #e8eaf0;
+
+  /* Text */
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+
+  /* Accent / status */
+  --accent-primary: #2563eb;
+  --accent-success: #16a34a;
+  --accent-warning: #d97706;
+  --accent-error: #dc2626;
+  --accent-reasoning: #7c3aed;
+
+  /* Borders */
+  --border-default: #e5e7eb;
+  --border-active: #2563eb;
+
+  /* Spacing */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.75rem;
+  --space-lg: 1rem;
+  --space-xl: 1.5rem;
+  --space-2xl: 2rem;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease-out;
+  --transition-normal: 200ms ease-out;
+}
+
+[data-theme='dark'] {
+  --bg-primary: #0f1117;
+  --bg-secondary: #1a1d27;
+  --bg-tertiary: #242836;
+  --bg-surface: #2e3344;
+  --text-primary: #f0f1f4;
+  --text-secondary: #c5c8d2;
+  --text-muted: #9ba0ab;
+  --accent-primary: #60a5fa;
+  --accent-success: #4ade80;
+  --accent-warning: #fbbf24;
+  --accent-error: #f87171;
+  --accent-reasoning: #a78bfa;
+  --border-default: #2e3344;
+  --border-active: #60a5fa;
+}
