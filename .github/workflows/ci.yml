@@ -91,6 +91,20 @@ jobs:
       - run: uv sync --frozen --extra dev
       - run: uv run pre-commit run --all-files --show-diff-on-failure
 
+  file-length:
+    name: File length
+    runs-on: ubuntu-latest
+    # CLAUDE.md: "no file over 300 lines, no function over ~50 lines". Ruff
+    # PLR0915 / PLR0912 enforce the function-half (run by `Lint & Format`);
+    # this job enforces the file-half. No exemption mechanism — pre-existing
+    # offenders should be split before this job lands, not allowlisted.
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.14"
+      - run: python .github/scripts/check_file_length.py
+
   frontend-build:
     name: Frontend Build
     runs-on: ubuntu-latest
