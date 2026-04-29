@@ -23,6 +23,15 @@ services:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
       - OTEL_SERVICE_NAME=harness-python-react
+    # Container hardening. The root FS is read-only at the kernel level so a
+    # post-exploit shell can't modify /app, persist binaries, or fill disk
+    # under the `app` user's ownership. /tmp is the only writable path —
+    # tmpfs-mounted with a 64 MB ceiling so it can't be abused as unbounded
+    # storage. Verified: `touch /app/foo` → EROFS; `touch /tmp/foo` succeeds;
+    # healthcheck reports healthy. See docs/SECURITY.md "Container Security".
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
 
   frontend:
     build: ./frontend
