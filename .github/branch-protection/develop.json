@@ -8,6 +8,7 @@
       "Coverage",
       "Architecture (import-linter)",
       "Pre-commit",
+      "File length",
       "Frontend Build",
       "Frontend Quality",
       "Branch-protection contexts sync",
