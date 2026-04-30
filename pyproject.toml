@@ -1,6 +1,6 @@
 [project]
 name = "harness-python-react"
-version = "0.2.2"
+version = "0.2.3"
 description = "Production-quality LLM-driven coding harness — Python (FastAPI) backend, Vite + React + TypeScript frontend."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -165,7 +165,7 @@ name = "cz_customize"
 
 [tool.commitizen.customize]
 schema = "<type>(<scope>): <subject>"
-schema_pattern = '^(feat|fix|docs|test|refactor|chore|release)(\([\w\-]+\))?!?:\s.+'
+schema_pattern = '^(feat|fix|docs|test|refactor|chore|release)(\([\w\-]+\))?!?:\s++(?![A-Z][a-z]).+'
 bump_pattern = '^(feat|fix|refactor)'
 bump_map = {feat = "MINOR", fix = "PATCH", refactor = "PATCH", chore = "PATCH", docs = "PATCH", test = "PATCH"}
 example = "feat: add an example feature"
