@@ -12,6 +12,7 @@
       "Version bump check",
       "Action pinning audit",
       "Tests required",
+      "src/ README audit",
       "Frontend Build",
       "Frontend Quality",
       "Branch-protection contexts sync",
