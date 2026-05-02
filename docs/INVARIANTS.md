@@ -14,7 +14,7 @@ Pydantic with `extra="forbid"` raises on unknown keys at construction. That kill
 A versioned prefix means future breaking changes ship at `/api/v2/` without coordinated client deploys. Typed responses mean an OpenAPI schema is correct by construction.
 
 - **Where:** `src/api/routes.py`
-- **Enforced by:** route review; FastAPI's response model inference.
+- **Enforced by:** `tests/test_route_versioning.py` walks `app.routes` and asserts every path matches `^/api/v\d+/` or is in the explicit `UNVERSIONED_ALLOWLIST` (FastAPI's auto-doc routes only); FastAPI's response model inference checks the typed-response side at request time.
 
 ## 3. Layer flow is one-way
 
