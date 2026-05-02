@@ -1,6 +1,6 @@
 [project]
 name = "harness-python-react"
-version = "0.2.6"
+version = "0.2.9"
 description = "Production-quality LLM-driven coding harness — Python (FastAPI) backend, Vite + React + TypeScript frontend."
 readme = "README.md"
 requires-python = ">=3.14"
