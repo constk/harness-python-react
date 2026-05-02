@@ -55,6 +55,10 @@ EXEMPT_WORKFLOWS: dict[str, str] = {
         "workflow_run-triggered after release.yml + workflow_dispatch only;"
         " opens its own roll-up PR (which goes through ci.yml as normal)."
     ),
+    "pin-freshness-audit.yml": (
+        "Weekly cron + workflow_dispatch; warn-only by default with auto-"
+        " filed tracking issue. Never appears on PR check sets."
+    ),
 }
 
 
