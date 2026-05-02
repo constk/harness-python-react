@@ -53,7 +53,14 @@ COPY --chown=app:app src/ src/
 USER app
 
 # Put the venv on PATH so `uvicorn` resolves without `uv run` indirection.
-ENV PATH="/app/.venv/bin:${PATH}"
+# PYTHONDONTWRITEBYTECODE=1 stops Python from attempting `.pyc` writes under
+# `__pycache__/` on cold start — they would EROFS-fail under the read-only
+# root FS configured in docker-compose.yml. PYTHONUNBUFFERED=1 keeps
+# uvicorn's stdout from being held behind line-buffering when running under
+# non-TTY container stdio.
+ENV PATH="/app/.venv/bin:${PATH}" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 EXPOSE 8000
 

@@ -1,6 +1,6 @@
 [project]
 name = "harness-python-react"
-version = "0.1.0"
+version = "0.2.6"
 description = "Production-quality LLM-driven coding harness — Python (FastAPI) backend, Vite + React + TypeScript frontend."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -82,6 +82,14 @@ select = [
     "TCH",  # flake8-type-checking
     "S",    # flake8-bandit (security checks — SQL injection, hardcoded crypto, etc.)
     "RUF",  # ruff-specific rules
+    # PLR0915 (too-many-statements) + PLR0912 (too-many-branches) enforce the
+    # function-complexity half of CLAUDE.md *Code standards*. Limits pinned
+    # explicitly in [tool.ruff.lint.pylint] below to defend against an
+    # upstream ruff default change silently widening the cap. The file-half
+    # of the rule is enforced by .github/scripts/check_file_length.py
+    # (300-line cap, no exemption mechanism).
+    "PLR0915",
+    "PLR0912",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -89,6 +97,12 @@ select = [
 "eval/**" = ["TCH001", "S101"]  # parametrize imports; pytest asserts are idiomatic
 "tests/**" = ["S101"]  # pytest asserts are idiomatic (rewritten for rich errors)
 ".claude/hooks/**" = ["S603", "S607"]  # hook scripts intentionally run git/uv/npx from PATH
+
+[tool.ruff.lint.pylint]
+# Pinned explicitly — ruff's defaults can drift between versions. Matches
+# CLAUDE.md "no function over ~50 lines".
+max-statements = 50
+max-branches = 12
 
 [tool.ruff.lint.isort]
 known-first-party = ["src"]
@@ -151,7 +165,7 @@ name = "cz_customize"
 
 [tool.commitizen.customize]
 schema = "<type>(<scope>): <subject>"
-schema_pattern = '^(feat|fix|docs|test|refactor|chore|release)(\([\w\-]+\))?!?:\s.+'
+schema_pattern = '^(feat|fix|docs|test|refactor|chore|release)(\([\w\-]+\))?!?:\s++(?![A-Z][a-z]).+'
 bump_pattern = '^(feat|fix|refactor)'
 bump_map = {feat = "MINOR", fix = "PATCH", refactor = "PATCH", chore = "PATCH", docs = "PATCH", test = "PATCH"}
 example = "feat: add an example feature"

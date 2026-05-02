@@ -91,6 +91,94 @@ jobs:
       - run: uv sync --frozen --extra dev
       - run: uv run pre-commit run --all-files --show-diff-on-failure
 
+  file-length:
+    name: File length
+    runs-on: ubuntu-latest
+    # CLAUDE.md: "no file over 300 lines, no function over ~50 lines". Ruff
+    # PLR0915 / PLR0912 enforce the function-half (run by `Lint & Format`);
+    # this job enforces the file-half. No exemption mechanism — pre-existing
+    # offenders should be split before this job lands, not allowlisted.
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.14"
+      - run: python .github/scripts/check_file_length.py
+
+  version-bump:
+    name: Version bump check
+    runs-on: ubuntu-latest
+    # Every non-`release:` PR bumps [project] version in pyproject.toml AND
+    # the matching [[package]] block in uv.lock. Closes the bump-miss class
+    # that the 75 % coverage gate cannot detect on its own.
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+        with:
+          fetch-depth: 0  # full history so `git show origin/<base>:` resolves
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.14"
+      - run: python .github/scripts/check_version_bump.py
+
+  action-pinning:
+    name: Action pinning audit
+    runs-on: ubuntu-latest
+    # Validates every `uses:` line in .github/workflows/ + .github/actions/
+    # against the policy in docs/DEVELOPMENT.md#action-pinning-policy.
+    # First-party = major tag; astral-sh/setup-uv = patch tag; third-party
+    # = SHA + trailing `# vN.M.P` comment.
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.14"
+      - run: python .github/scripts/check_action_pins.py
+
+  tests-required:
+    name: Tests required
+    runs-on: ubuntu-latest
+    # `feat:` / `fix:` PRs that touch `src/` must touch `tests/` too.
+    # Per docs/DEVELOPMENT.md Testing Policy. Other prefixes get a warn-only
+    # `::warning::` if src/ is touched without tests/.
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+        with:
+          fetch-depth: 0  # full history so the diff resolves
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.14"
+      - run: python .github/scripts/check_tests_present.py
+
+  aspirational-tickets:
+    name: Aspirational ticket cite
+    runs-on: ubuntu-latest
+    # docs/INVARIANTS.md: every `*Aspirational` / `**Aspirational**` marker
+    # line cites a `#NNN` ticket; closed cites warn (or fail under
+    # ASPIRATIONAL_STRICT=1). GITHUB_TOKEN enables ticket-state lookup.
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.14"
+      - env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python .github/scripts/check_aspirational_tickets.py
+
+  src-readmes:
+    name: src/ README audit
+    runs-on: ubuntu-latest
+    # CLAUDE.md: every `src/` package documents its purpose + key
+    # interfaces. The audit checks shape (presence + min 200 bytes) and
+    # structure (`## Key interfaces` heading). No exemption mechanism.
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.14"
+      - run: python .github/scripts/check_src_readmes.py
+
   frontend-build:
     name: Frontend Build
     runs-on: ubuntu-latest

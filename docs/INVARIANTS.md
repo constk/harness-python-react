@@ -14,7 +14,7 @@ Pydantic with `extra="forbid"` raises on unknown keys at construction. That kill
 A versioned prefix means future breaking changes ship at `/api/v2/` without coordinated client deploys. Typed responses mean an OpenAPI schema is correct by construction.
 
 - **Where:** `src/api/routes.py`
-- **Enforced by:** route review; FastAPI's response model inference.
+- **Enforced by:** `tests/test_route_versioning.py` walks `app.routes` and asserts every path matches `^/api/v\d+/` or is in the explicit `UNVERSIONED_ALLOWLIST` (FastAPI's auto-doc routes only); FastAPI's response model inference checks the typed-response side at request time.
 
 ## 3. Layer flow is one-way
 
@@ -48,3 +48,17 @@ Add invariants below as your domain stabilises. Each entry should describe:
 - *Enforced by:* test, review, or specific CI job.
 
 Examples of the kind of invariant that earns a slot here: a domain-specific data contract that must validate at ingestion, a security boundary that must not log PII, a tool-call protocol that the agent must follow before the LLM emits a final response.
+
+---
+
+## How to add an invariant
+
+Add a new `## N. <rule>` section at the bottom of slots 6+. Each entry has three lines:
+
+- The rule, one sentence.
+- **Where:** module / config file path.
+- **Enforced by:** test name, CI job, or `review` if no automated check exists yet.
+
+If the invariant is not yet automated, add a marker line whose first non-whitespace characters are `*Aspirational` or `**Aspirational**` — both shapes are recognised by the `Aspirational ticket cite` CI job (`.github/scripts/check_aspirational_tickets.py`). The marker line MUST cite at least one `#NNN` ticket; the gate fails CI otherwise. When the cited ticket closes, promote the invariant to enforced in the same PR (delete the marker line, fill in `Enforced by:`). Set `ASPIRATIONAL_STRICT=1` on the gate's CI job to escalate closed-cite drift from `::warning::` to a hard failure.
+
+Use `**Production note:**` (not `**Aspirational**`) for forward-looking product evolution that is NOT a future-enforced rule — e.g. "this changes when multi-tenant lands". Production notes are not picked up by the gate.

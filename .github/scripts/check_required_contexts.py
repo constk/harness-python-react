@@ -51,6 +51,10 @@ EXEMPT_WORKFLOWS: dict[str, str] = {
         "Tag-triggered (v*.*.*); builds image, generates SBOM, publishes"
         " release. Never appears on PR check sets."
     ),
+    "changelog-rollup.yml": (
+        "workflow_run-triggered after release.yml + workflow_dispatch only;"
+        " opens its own roll-up PR (which goes through ci.yml as normal)."
+    ),
 }
 
 

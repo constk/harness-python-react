@@ -92,7 +92,7 @@ Subject is **lowercase after the colon** (Title Case is rejected unless it's an 
 
 | Workflow | Triggers | Required? |
 |---|---|---|
-| `ci.yml` | push/PR to develop+main | Yes — 8 backend + 2 frontend jobs |
+| `ci.yml` | push/PR to develop+main | Yes — backend + frontend gates + meta-gates + version/action/tests audits |
 | `security.yml` | push/PR + weekly schedule | Yes — 4 jobs (gitleaks, pip-audit, npm audit, trivy) |
 | `pr-title.yml` | PR open/edit/sync | Yes — conventional-commit lint |
 | `release.yml` | tag `v*.*.*` | No — tag-triggered |
@@ -101,6 +101,26 @@ Subject is **lowercase after the colon** (Title Case is rejected unless it's an 
 | `artifact-cleanup.yml` | weekly | No |
 | `eval-nightly.yml` | `workflow_dispatch` only by default | No |
 | `codeql.yml` | `workflow_dispatch` only (placeholder) | No |
+
+### Action-pinning policy
+
+Audited by the `Action pinning audit` CI job (`.github/scripts/check_action_pins.py`). Three buckets:
+
+- **First-party** (`actions/*`, `github/*`) — pin to **major tag** (`@v4`). SHA + trailing `# vN.M.P` comment also accepted; that's the form used in elevated-permissions workflows (release, branch-protection).
+- **`astral-sh/setup-uv`** — pin to **latest patch tag** (`@v8.0.0`) or SHA. astral-sh does not publish a floating major tag for v8; `@v8` would not resolve.
+- **Third-party** (anything else) — pin to a **40-hex-char SHA** with a trailing `# vN.M.P` comment naming the resolved tag. A moving branch in a supply-chain workflow defeats the point of the scan.
+
+When bumping a third-party action, update the SHA *and* the trailing comment in the same PR. Dependabot's `github-actions` ecosystem opens those PRs automatically.
+
+### Version-bump policy
+
+Audited by the `Version bump check` CI job (`.github/scripts/check_version_bump.py`). Every PR bumps `[project] version` in `pyproject.toml` AND the matching `[[package]]` block in `uv.lock`. The bump direction follows commitizen's `bump_map` in `pyproject.toml` — `feat:` is MINOR, everything else is PATCH. `release:` PRs are exempt because the dev version IS the release version.
+
+The `uv.lock` self-version is hand-edited (one line); avoid `uv lock` mid-PR because it would re-resolve transitive deps and pull in unintended upgrades. The `Version bump check` gate enforces both halves.
+
+### Testing policy
+
+Audited by the `Tests required` CI job (`.github/scripts/check_tests_present.py`). `feat:` and `fix:` PRs that touch `src/` MUST also touch `tests/`. Other prefixes get a `::warning::` if `src/` is touched without tests but don't block. The 75 % coverage gate alone doesn't catch behaviour-change-without-test (a single new line on already-covered code can pass), which is why this is a separate axis.
 
 ## Local agent hook setup
 
