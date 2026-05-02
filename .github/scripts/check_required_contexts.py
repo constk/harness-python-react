@@ -59,6 +59,10 @@ EXEMPT_WORKFLOWS: dict[str, str] = {
         "Weekly cron + workflow_dispatch; warn-only by default with auto-"
         " filed tracking issue. Never appears on PR check sets."
     ),
+    "changelog-prestage.yml": (
+        "workflow_dispatch only; opens its own pre-stage PR before a"
+        " release PR is opened. Never appears on PR check sets."
+    ),
 }
 
 
