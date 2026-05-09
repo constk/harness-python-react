@@ -40,6 +40,11 @@
 <!-- Required for UI change. Delete this section for non-UI PRs. -->
 
 
+## Local Beads
+
+<!-- Optional. If this repo/project uses a local Beads queue, include the Bead id or "None". GitHub issue linkage below is still required. -->
+
+
 ## Linked issue
 
 Closes #

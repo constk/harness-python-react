@@ -13,7 +13,7 @@ The "harness" is the set of mechanical controls that make LLM-driven coding prod
 | **Tests** | Behaviour | `pytest tests/`, `pytest eval/`, `vitest` |
 | **Coverage** | ≥ 75% on `src/` | `pyproject.toml` `[tool.coverage.report]` |
 | **Pre-commit** | Local-first defence | `.pre-commit-config.yaml` (ruff, gitleaks, commitizen, mypy, hygiene) |
-| **CI** | Non-bypassable | `.github/workflows/ci.yml` (15 contexts) + `security.yml` + `pr-title.yml` + `release.yml` + `release-drafter.yml` |
+| **CI** | Non-bypassable | `.github/workflows/ci.yml` + `security.yml` + `pr-title.yml` (21 required contexts) plus release and maintenance workflows |
 | **Branch protection** | Declarative, drift-checked | `.github/branch-protection/{develop,main}.json` + `branch-protection.yml` apply workflow + `check_required_contexts.py` meta-gate |
 | **Commit format** | Seven prefixes only | `[tool.commitizen]` schema + `pr-title.yml` allowlist + `check_commit_types.py` meta-gate |
 | **Secret scan** | Three checkpoints | local hook → pre-commit → `security.yml` gitleaks |
@@ -21,6 +21,7 @@ The "harness" is the set of mechanical controls that make LLM-driven coding prod
 | **Dep scan** | Pinned + audited | pip-audit, npm audit |
 | **Release** | Reproducible artefacts | `release.yml` (image push to GHCR + CycloneDX SBOM) |
 | **Eval** | LLM-output regressions | `src/eval/`, `eval/`, `eval-nightly.yml` (workflow_dispatch by default) |
+| **Issue execution** | GitHub stays canonical; Beads can drive local ready/blocked work | GitHub issue templates + PR template + optional `docs/BEADS.md` queue guidance |
 | **Agent hooks** | LLM coder side enforcement | `.claude/hooks/{pretooluse_bash, posttooluse_writeedit, sessionstart}.py` + `settings.local.json.example` |
 | **Skills** | Auto-activated agent guidance | `.claude/skills/{architect, code-reviewer, devops, frontend, qa-engineer, technical-writer}` |
 
@@ -40,5 +41,6 @@ For an engineer setting up the template:
 2. **`docs/BOUNDARIES.md`** — module layering and the import-linter contracts.
 3. **`docs/DEVELOPMENT.md`** — local setup, the `justfile`, the CI pipeline.
 4. **`docs/EVAL_HARNESS.md`** — the eval flywheel; how to add a case, how to opt the nightly into running.
-5. **`docs/SECURITY.md`** — threat model + the defence-in-depth map.
-6. **`docs/ARCHITECTURE.md`** — scaffold-level diagram; expand as your domain lands.
+5. **`docs/BEADS.md`** — optional local execution queue layered under GitHub Issues.
+6. **`docs/SECURITY.md`** — threat model + the defence-in-depth map.
+7. **`docs/ARCHITECTURE.md`** — scaffold-level diagram; expand as your domain lands.

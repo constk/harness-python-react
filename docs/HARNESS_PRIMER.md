@@ -269,6 +269,7 @@ Distinct from the **build harness** (everything above), the **evaluation harness
 |---|---|
 | PR template | [.github/pull_request_template.md](../.github/pull_request_template.md). |
 | Issue templates | [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/): `bug.md`, `feature.md`, `eval-regression.md`. Blank issues disabled. |
+| Optional Beads queue | [docs/BEADS.md](BEADS.md): GitHub Issues remain canonical while Beads can track local ready/blocked execution. |
 | Code ownership | [.github/CODEOWNERS](../.github/CODEOWNERS). |
 | Branch protection | [.github/branch-protection/{main,develop}.json](../.github/branch-protection/) declarative configs, re-applied weekly by [branch-protection.yml](../.github/workflows/branch-protection.yml). |
 | Commit message shape | Commitizen, configured in `pyproject.toml`. |
@@ -359,6 +360,7 @@ The error names the offending module, line, and contract — no guessing.
 | **OpenTelemetry (OTel)** | Vendor-neutral standard for traces, metrics, logs. The repo follows `gen_ai.*` and `db.*` semantic conventions for attribute names. |
 | **CycloneDX** | An SBOM format. Generated per release and attached to the GitHub Release. |
 | **gitleaks** | Pattern-based secret scanner. |
+| **Beads** | Optional local issue queue used for dependency-aware execution and handoffs; GitHub Issues remain canonical. |
 
 ---
 
@@ -372,4 +374,5 @@ The error names the offending module, line, and contract — no guessing.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The system design — components, request flow. |
 | [SECURITY.md](SECURITY.md) | Threat model + defence-in-depth mapping. |
 | [EVAL_HARNESS.md](EVAL_HARNESS.md) | The eval flywheel. |
+| [BEADS.md](BEADS.md) | Optional local Beads queue layered under GitHub Issues. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Local setup, branching, releases. |
