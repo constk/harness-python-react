@@ -1,11 +1,20 @@
 # Optional Beads execution queue
 
-Beads can be layered onto this harness as a local execution queue for teams that
-want dependency-aware task planning, agent handoffs, or ready/blocked views while
-still keeping GitHub Issues as the external source of truth.
+[Beads](https://github.com/steveyegge/beads) is an open-source
+dependency-aware issue tracker designed for AI coding agents — it gives an
+agent a local ready/blocked view of work, a dependency graph, and restart-safe
+task claims that GitHub Issues alone do not.
 
-This document is intentionally conservative: it adds Beads guidance without
-replacing the repository's existing GitHub issue and PR process.
+This document is **optional and additive**. The base harness does not assume
+Beads; if your team has no agent or multi-actor execution concern, GitHub
+Issues plus the PR template is sufficient and you can skip this doc entirely.
+Beads is recommended specifically when you are coordinating an LLM agent (or
+several) against this repo and want dependency planning the public issue
+tracker does not provide. The README and `docs/HARNESS.md` references describe
+Beads as optional infrastructure, not part of the standard contributor flow.
+
+Wherever Beads is used, GitHub Issues remain the external source of truth and
+the authority for issue closure.
 
 ## Review of existing GitHub issue guidance
 
@@ -78,8 +87,26 @@ without reopening every browser tab:
 | `evidence` | Paths or URLs for test output, review notes, screenshots, or deploy checks. |
 | `closeout` | Merge SHA, PR URL, and verification notes once complete. |
 
+A short YAML example:
+
+```yaml
+external_ref: https://github.com/owner/repo/issues/123
+github_issue: 123
+acceptance: |
+  /api/v1/echo rejects payloads >1KiB with HTTP 413.
+dependencies: [122]   # other Bead ids or GitHub issues
+status: ready
+owner: agent-a
+evidence:
+  - tests/test_api.py::test_echo_size_cap
+closeout: null
+```
+
 Avoid storing secrets, tokens, credentials, private customer data, or raw
 production payloads in Beads. Treat Beads data as local operational metadata.
+Note that `.beads/` is gitignored, so anything Beads stores locally — including
+agent-action audit logs — is wiped by `git clean -fdx`; commit deliberate
+summaries to the repo if you need them to survive workspace resets.
 
 ## PR discipline when Beads are used
 
@@ -107,15 +134,16 @@ are explicit.
 
 ## Closure checklist
 
-Before marking a Bead done:
+The PR-merge and issue-closure gates already live in
+`.github/pull_request_template.md` and `CONTRIBUTING.md` — don't duplicate them
+here. The Bead-specific closure rule is narrower:
 
-- The GitHub issue is still the correct external requirement.
-- The PR links the GitHub issue and, where useful, the Bead id.
-- Required CI checks passed or have documented non-applicability.
-- Required review happened according to repository policy.
-- Any requested browser, deploy, eval, or security evidence is attached or
-  linked.
-- The GitHub issue receives a closeout note before or during closure.
+- Do not mark a Bead done until the GitHub issue's closure conditions (per the
+  PR template and `CONTRIBUTING.md`) are met. Beads track the local execution
+  state of work GitHub already authorised; they don't grant new closure
+  authority.
+- If the Bead and the GitHub issue disagree on scope, acceptance, or status,
+  stop and reconcile against GitHub before continuing.
 
 Beads improve local throughput only if they reduce ambiguity. If a Bead and a
-GitHub issue disagree, stop and reconcile them before implementation continues.
+GitHub issue disagree, the GitHub issue wins.
