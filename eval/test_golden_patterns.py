@@ -50,6 +50,13 @@ pytestmark = [
 
 patterns = load_golden_dataset(_PATTERNS_PATH)
 
+# Sentinel passed to EvalRunner.judge_model. The runner threads this through
+# to LLMClient.complete_json(model=...), where the Azure adapter discards it
+# — Azure addresses by deployment name (set at adapter construction), not by
+# the model parameter. Named constant makes the intent obvious to a reader
+# of this fixture without needing to chase into the adapter.
+_AZURE_DEPLOYMENT_SENTINEL = "azure-deployment-from-env"
+
 
 @pytest.fixture(scope="module")
 def runner() -> EvalRunner:
@@ -62,9 +69,7 @@ def runner() -> EvalRunner:
     return EvalRunner(
         answer_fn=client.complete,
         judge_client=client,
-        # Azure addresses by deployment, set at client construction. The
-        # runner still passes this through for Protocol conformance.
-        judge_model="azure-deployment",
+        judge_model=_AZURE_DEPLOYMENT_SENTINEL,
     )
 
 
