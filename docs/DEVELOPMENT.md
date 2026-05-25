@@ -73,6 +73,7 @@ Every recipe uses `uv run --frozen` — bare `uv run` silently re-resolves when 
 - `main` is protected: every required CI context must pass + 1 review + commit-type sync + branch-protection sync.
 - `develop` is the integration branch; same gates as `main` minus a strictness flag (`strict: false` so PRs don't need rebases).
 - Feature branches are short-lived and named `<type>/<issue-number>-<kebab-title>`.
+- Optional Beads queues can mirror GitHub issues for local execution, but GitHub remains the source of truth for requirements, PR linkage, and closure. See `docs/BEADS.md`.
 
 ## Commit messages
 
