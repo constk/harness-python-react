@@ -61,7 +61,7 @@ gh pr merge <N> --admin --squash --delete-branch
 1. Drop the `--admin` flag from the merge command and adopt standard PR review.
 2. Remove this entire subsection.
 3. Update `CODEOWNERS` to add the new collaborator.
-4. Optionally flip `enforce_admins` to `true` in the branch-protection JSON for both branches.
+4. Flip `enforce_admins` to `true` in the branch-protection JSON for both branches. Leaving it `false` would keep the admin-bypass door open even after the single-owner workaround is no longer needed — defeats the point of removing the workaround.
 
 All four changes land in a single PR.
 
