@@ -55,6 +55,13 @@ dev = [
     "commitizen>=4.0.0",
     "pyyaml>=6.0.3",
 ]
+# Optional extra for the eval harness's LLM-backed pattern cases. Kept
+# separate from `dev` so a contributor working on backend/frontend code
+# never pulls the openai SDK or its transitive deps. See
+# docs/EVAL_HARNESS.md for the full setup.
+eval = [
+    "openai>=1.40.0",
+]
 
 [project.urls]
 Homepage = "https://github.com/constk/harness-python-react"
@@ -122,6 +129,11 @@ warn_unused_ignores = true
 [[tool.mypy.overrides]]
 module = [
     "opentelemetry.*",
+    # `openai` is an optional extra (see [project.optional-dependencies]).
+    # mypy on a stock `uv sync --extra dev` checkout doesn't see it; the
+    # adapter in src/eval/adapters/azure_openai.py wraps it in `Any` at
+    # the import boundary so the rest of src/ stays fully typed.
+    "openai.*",
 ]
 ignore_missing_imports = true
 
