@@ -40,6 +40,15 @@
 <!-- Required for UI change. Delete this section for non-UI PRs. -->
 
 
+<!--
+## Local Beads
+
+Optional opt-in. Only add this section if your team uses a local Beads queue
+(see docs/BEADS.md). Uncomment the heading and replace this comment with the
+Bead id. GitHub issue linkage below is still required either way.
+-->
+
+
 ## Linked issue
 
 Closes #
