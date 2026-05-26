@@ -76,6 +76,49 @@ def test_resolve_returns_none_on_malformed_payload() -> None:
         assert cpf._resolve_tag_sha("foo/bar", "v1.0.0", "fake") is None
 
 
+# ---------- _action_repo (sub-path normalisation) ----------
+
+
+def test_action_repo_passthrough_for_owner_repo() -> None:
+    assert cpf._action_repo("actions/checkout") == "actions/checkout"
+
+
+def test_action_repo_strips_subpath() -> None:
+    """`github/codeql-action/init` → `github/codeql-action` (subpath isn't a repo)."""
+    assert cpf._action_repo("github/codeql-action/init") == "github/codeql-action"
+
+
+def test_action_repo_strips_deep_subpath() -> None:
+    """Deeply nested sub-actions still strip back to owner/repo."""
+    assert cpf._action_repo("owner/repo/path/to/sub-action") == "owner/repo"
+
+
+def test_resolve_tag_sha_uses_owner_repo_for_subpath_action(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression for the false-positive 404 on sub-path actions.
+
+    Before this fix, _resolve_tag_sha passed `github/codeql-action/init` as
+    the API path segment, hitting `/repos/github/codeql-action/init/...`
+    which 404s (init is a tree path, not a repo). The audit then reported
+    `init@v4 — upstream tag no longer resolves` even though `v4` resolves
+    fine on `github/codeql-action`.
+    """
+    seen_urls: list[str] = []
+
+    def fake_fetch(url: str, _token: str) -> dict[str, object] | None:
+        seen_urls.append(url)
+        return {"object": {"type": "commit", "sha": "deadbeef" * 5}}
+
+    monkeypatch.setattr(cpf, "_fetch_json", fake_fetch)
+    sha = cpf._resolve_tag_sha("github/codeql-action/init", "v4", "fake")
+    assert sha == "deadbeef" * 5
+    assert (
+        seen_urls[0]
+        == "https://api.github.com/repos/github/codeql-action/git/refs/tags/v4"
+    ), seen_urls
+
+
 # ---------- _check_tag_pin ----------
 
 
