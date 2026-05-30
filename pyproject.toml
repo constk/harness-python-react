@@ -1,13 +1,13 @@
 [project]
 name = "harness-python-react"
-version = "0.2.18"
+version = "0.2.19"
 description = "Production-quality LLM-driven coding harness — Python (FastAPI) backend, Vite + React + TypeScript frontend."
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
-    { name = "Constantinos Koutsakis", email = "constantinos.koutsakis@gmail.com" },
+    { name = "Constantinos Koutsakis", email = "41453723+constk@users.noreply.github.com" },
 ]
 keywords = [
     "template",
