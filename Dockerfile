@@ -44,6 +44,30 @@ WORKDIR /app
 RUN groupadd --system app \
     && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
 
+# Patch OS packages in the slim base (openssl / libssl / libzstd, etc.)
+# before Trivy scans the published image. Clean apt lists so they don't
+# inflate the layer.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+# Remove unused system Python pkgs the slim image ships (ensurepip).
+# Use `pip show` (not importlib in a nested -c string) to gate uninstalls.
+# Then hard-delete any leftover dist-info/egg-info Trivy still fingerprints.
+# `$$pkg` escapes BuildKit ARG expansion so the shell loop var is intact.
+RUN set -eux; \
+    for pkg in setuptools msgpack urllib3 wheel pip; do \
+      if pip show "$$pkg" >/dev/null 2>&1; then \
+        pip uninstall -y "$$pkg"; \
+      fi; \
+    done; \
+    rm -rf /root/.cache/pip; \
+    find /usr/local/lib -type d \( \
+      -name 'setuptools*' -o -name 'pkg_resources*' -o -name 'msgpack*' \
+      -o -name 'urllib3*' -o -name 'wheel*' -o -name 'pip*' \
+    \) -prune -exec rm -rf {} +; \
+    rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.*
+
 # Bring across only the venv (built above) and the application source.
 # The builder's pip install + uv binary stay behind in the builder
 # layer cache; they never enter the published image.
