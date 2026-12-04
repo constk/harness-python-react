@@ -44,14 +44,24 @@ WORKDIR /app
 RUN groupadd --system app \
     && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
 
+# Patch OS packages in the slim base (openssl / libssl / libzstd, etc.)
+# before Trivy scans the published image. Clean apt lists so they don't
+# inflate the layer.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 # The official slim image ships setuptools (and occasionally urllib3 /
 # msgpack) in the system site-packages. Those are unused at runtime —
 # the app runs from the copied .venv — but Trivy still flags fixable
 # HIGH/CRITICAL CVEs on them. Uninstall only when present; a real
 # uninstall failure must fail the build (no `|| true` mask).
-RUN for pkg in setuptools msgpack urllib3; do \
-      if python -c "import importlib.metadata as m; m.distribution('${pkg}')" 2>/dev/null; then \
-        pip uninstall -y "$pkg"; \
+# `$$pkg` escapes BuildKit's `${…}` / `$…` ARG expansion so the shell
+# loop variable reaches python/pip intact. pip/wheel last — after that
+# the uninstall tool itself is gone (healthcheck uses stdlib only).
+RUN for pkg in setuptools msgpack urllib3 wheel pip; do \
+      if python -c "import importlib.metadata as m; m.distribution(\"$$pkg\")" 2>/dev/null; then \
+        pip uninstall -y "$$pkg"; \
       fi; \
     done \
     && rm -rf /root/.cache/pip
