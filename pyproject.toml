@@ -1,6 +1,6 @@
 [project]
 name = "harness-python-react"
-version = "0.2.19"
+version = "0.2.20"
 description = "Production-quality LLM-driven coding harness — Python (FastAPI) backend, Vite + React + TypeScript frontend."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -32,14 +32,14 @@ dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.34.0",
     "pydantic>=2.11.0",
-    "pydantic-settings>=2.9.0",
+    "pydantic-settings>=2.14.2",
     "httpx>=0.28.1",
-    "opentelemetry-api>=1.33.0",
-    "opentelemetry-sdk>=1.33.0",
-    "opentelemetry-exporter-otlp-proto-grpc>=1.33.0",
-    "opentelemetry-instrumentation-fastapi>=0.62b0",
-    "opentelemetry-instrumentation-httpx>=0.54b0",
-    "opentelemetry-instrumentation-logging>=0.54b0",
+    "opentelemetry-api>=1.45.2",
+    "opentelemetry-sdk>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.45.2",
+    "opentelemetry-instrumentation-fastapi>=0.66b0",
+    "opentelemetry-instrumentation-httpx>=0.66b0",
+    "opentelemetry-instrumentation-logging>=0.66b0",
 ]
 
 [project.optional-dependencies]
@@ -70,6 +70,16 @@ Issues = "https://github.com/constk/harness-python-react/issues"
 
 [tool.uv]
 package = false
+# Floor transitive deps that pip-audit / trivy flag so `uv lock` cannot
+# re-resolve back onto a vulnerable release. anyio/starlette arrive via
+# fastapi+httpx; virtualenv via pre-commit (dev).
+constraint-dependencies = [
+    "anyio>=4.14.2",
+    "starlette>=1.3.1",
+    "virtualenv>=21.7.13",
+    "certifi>=2026.10.18",
+    "filelock>=4.2.1",
+]
 
 [tool.ruff]
 target-version = "py314"

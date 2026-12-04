@@ -44,6 +44,16 @@ WORKDIR /app
 RUN groupadd --system app \
     && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
 
+# The official slim image ships setuptools (and occasionally urllib3 /
+# msgpack) in the system site-packages. Those are unused at runtime —
+# the app runs from the copied .venv — but Trivy still flags fixable
+# HIGH/CRITICAL CVEs on them. Uninstall before dropping root; absent
+# packages are ignored so a future cleaner base image still builds.
+RUN for pkg in setuptools msgpack urllib3; do \
+      pip uninstall -y "$pkg" || true; \
+    done \
+    && rm -rf /root/.cache/pip
+
 # Bring across only the venv (built above) and the application source.
 # The builder's pip install + uv binary stay behind in the builder
 # layer cache; they never enter the published image.
