@@ -106,6 +106,12 @@ The differentiator isn't the scaffold — it's that every layer of the pipeline 
 
 > **Example.** An agent added `from src.tools import ...` inside `src.models` for type reuse. `lint-imports` failed CI — the `src.models depends on nothing in src/` contract broke — and pointed the next iteration at [`docs/BOUNDARIES.md`](docs/BOUNDARIES.md). The type moved into `src.models` instead. Never shipped.
 
+**Try it yourself:** [`DEMO.md`](DEMO.md) — ~60s reverse-import → `lint-imports` fail → fix → green, plus a planted-defects table across gates.
+
+**So what.** `develop` requires **21** status checks (contexts in [`.github/branch-protection/develop.json`](.github/branch-protection/develop.json)); line coverage sits at **98%** (README badge / local `pytest --cov`). On this branch a planted-defects pass caught **5/5** deliberate mistakes (architecture, mypy, StrictModel unit test, ruff check, ruff format) — see [`DEMO.md`](DEMO.md). Honest gap: the newest **18** consecutive `schedule`d [`security.yml`](https://github.com/constk/harness-python-react/actions/workflows/security.yml) runs on `main` failed (window sampled 2026-10-19 → 2026-05-04), with the same three jobs red — `Python deps (pip-audit)`, `Frontend deps (npm audit)`, `Container image scan (trivy)` — until the 2026-06-15 success.
+
+**Maintainers.** [`@constk`](https://github.com/constk) is currently the only maintainer. Solo-owner admin-merge is transitional (documented in [`CONTRIBUTING.md`](CONTRIBUTING.md)); collaborators are welcome via issue or PR.
+
 See [`docs/HARNESS.md`](docs/HARNESS.md) for the full umbrella. Highlights:
 
 - **Pydantic `StrictModel` everywhere a contract crosses a seam** (rejects unknown keys at construction).
@@ -118,6 +124,7 @@ See [`docs/HARNESS.md`](docs/HARNESS.md) for the full umbrella. Highlights:
 
 | File | Purpose |
 |---|---|
+| [`DEMO.md`](DEMO.md) | 60s gate walkthrough + planted-defects table |
 | [`docs/HARNESS.md`](docs/HARNESS.md) | Umbrella: every control + where it lives |
 | [`docs/INVARIANTS.md`](docs/INVARIANTS.md) | The numbered load-bearing rules |
 | [`docs/BOUNDARIES.md`](docs/BOUNDARIES.md) | Module layering + the import-linter contracts |
