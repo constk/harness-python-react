@@ -145,7 +145,7 @@ jobs:
           git add CHANGELOG.md
           git commit -m "chore: pre-stage CHANGELOG for ${TAG} - ${DATE}"
           git push origin "${BRANCH}"
-          gh pr create \
+          if ! gh pr create \
             --base develop \
             --head "${BRANCH}" \
             --title "chore: pre-stage CHANGELOG for ${TAG} - ${DATE}" \
@@ -166,4 +166,10 @@ jobs:
 
           See [docs/DEVELOPMENT.md#creating-a-release](docs/DEVELOPMENT.md#creating-a-release) for the full cycle.
           EOF
-          )"
+          )"; then
+            echo "::error::gh pr create failed after pushing ${BRANCH}."
+            echo "::error::Fix: Settings → Actions → General → Workflow permissions → enable 'Allow GitHub Actions to create and approve pull requests' (required for GITHUB_TOKEN)."
+            echo "::error::Optional: set repo secret RELEASE_BOT_TOKEN (Contents + PRs write) so the auto-PR's CI runs on creation — see docs/DEVELOPMENT.md#release-automation-auth-required-for-auto-prs"
+            echo "::error::Branch ${BRANCH} is on origin; open the PR manually if needed: gh pr create --base develop --head ${BRANCH}"
+            exit 1
+          fi

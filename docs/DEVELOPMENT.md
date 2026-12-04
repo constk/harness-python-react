@@ -166,6 +166,29 @@ The release flow chains four workflows and one script:
 4. **`release.yml`** builds the image, pushes to GHCR, generates the CycloneDX SBOM, publishes the GitHub Release.
 5. **`changelog-rollup.yml`** auto-fires on the successful release and opens a `chore: roll up CHANGELOG …` PR against develop that bumps `pyproject.toml` + `uv.lock` PATCH (so develop's `[Unreleased]` section can accumulate again).
 
+### Release automation auth (required for auto-PRs)
+
+`changelog-prestage.yml` and `changelog-rollup.yml` call `gh pr create` with
+`secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN`. Two knobs matter:
+
+1. **Allow Actions to open PRs (required if you rely on `GITHUB_TOKEN`).**
+   Repo **Settings → Actions → General → Workflow permissions** → enable
+   **“Allow GitHub Actions to create and approve pull requests”** → Save.
+   Without this, Actions can push the rollup/prestage branch but `gh pr create`
+   fails with *“GitHub Actions is not permitted to create or approve pull
+   requests”* (the v0.2.25 rollup failure mode).
+
+2. **`RELEASE_BOT_TOKEN` (optional, recommended).**
+   A fine-grained PAT (or classic PAT) stored as a repo Actions secret named
+   `RELEASE_BOT_TOKEN`, with at least **Contents: Read and write** and
+   **Pull requests: Read and write** on this repository.
+   Why bother: pushes authenticated as `GITHUB_TOKEN` do not fire
+   `pull_request` workflows on the auto-opened PR, so CI stays idle until a
+   human pushes. A non-`GITHUB_TOKEN` identity makes the auto-PR’s CI matrix
+   run immediately.
+
+Minimum viable: toggle (1). Best: (1) + (2).
+
 The shared script is `.github/scripts/rollup_changelog.py`:
 
 - `rollup_changelog.py --tag vX.Y.Z --prior-tag vA.B.C --date YYYY-MM-DD` — full rollup (CHANGELOG edits + version bump). Used by `changelog-rollup.yml` post-release.
