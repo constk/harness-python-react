@@ -75,6 +75,38 @@ Every recipe uses `uv run --frozen` — bare `uv run` silently re-resolves when 
 - Feature branches are short-lived and named `<type>/<issue-number>-<kebab-title>`.
 - Optional Beads queues can mirror GitHub issues for local execution, but GitHub remains the source of truth for requirements, PR linkage, and closure. See `docs/BEADS.md`.
 
+## Agent commit identity
+
+Hosted Cursor Cloud Agents author as `Cursor Agent <cursoragent@cursor.com>` by
+platform default (no dashboard toggle to make the session owner the primary
+author). Squash-merging rewrites the *primary* author to the merger, but GitHub
+still credits `Co-authored-by: Cursor Agent <…>` trailers that the squash
+preserves from the PR commits — that is what puts **cursoragent** on the
+repository Contributors panel.
+
+**Policy for this repo (going forward):**
+
+1. Remap repo-local git identity to the first `[project].authors` entry in
+   `pyproject.toml` before any agent commit:
+
+   ```sh
+   python .claude/hooks/set_git_identity.py
+   ```
+
+   Claude Code `SessionStart` runs this automatically; Cursor Cloud agents must
+   follow `.cursor/rules/git-commit-identity.mdc`.
+2. Keep squash-merge for feature PRs so `main` / `develop` primary authors stay
+   human.
+3. Existing `Co-authored-by: Cursor Agent` trailers on already-merged commits
+   remain; GitHub may keep showing cursoragent until/unless history is rewritten
+   (we are not rewriting). New merges should stop adding that trailer.
+
+Tradeoff: Cloud Agent commits are HSM-signed as Cursor Agent. After remapping
+the author email, GitHub may show those commits as **Unverified**. That is an
+accepted cost of maintainer attribution for the portfolio surface.
+
+Forks: update `[project].authors` — the helper and rule both read from there.
+
 ## Commit messages
 
 Seven allowed prefixes (enforced in three places — `[tool.commitizen]`, `pr-title.yml`, `check_commit_types.py`):
@@ -133,6 +165,29 @@ The release flow chains four workflows and one script:
 3. **Tag the merge commit** — `git tag vX.Y.Z && git push origin vX.Y.Z`. Triggers `release.yml`.
 4. **`release.yml`** builds the image, pushes to GHCR, generates the CycloneDX SBOM, publishes the GitHub Release.
 5. **`changelog-rollup.yml`** auto-fires on the successful release and opens a `chore: roll up CHANGELOG …` PR against develop that bumps `pyproject.toml` + `uv.lock` PATCH (so develop's `[Unreleased]` section can accumulate again).
+
+### Release automation auth (required for auto-PRs)
+
+`changelog-prestage.yml` and `changelog-rollup.yml` call `gh pr create` with
+`secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN`. Two knobs matter:
+
+1. **Allow Actions to open PRs (required if you rely on `GITHUB_TOKEN`).**
+   Repo **Settings → Actions → General → Workflow permissions** → enable
+   **“Allow GitHub Actions to create and approve pull requests”** → Save.
+   Without this, Actions can push the rollup/prestage branch but `gh pr create`
+   fails with *“GitHub Actions is not permitted to create or approve pull
+   requests”* (the v0.2.25 rollup failure mode).
+
+2. **`RELEASE_BOT_TOKEN` (optional, recommended).**
+   A fine-grained PAT (or classic PAT) stored as a repo Actions secret named
+   `RELEASE_BOT_TOKEN`, with at least **Contents: Read and write** and
+   **Pull requests: Read and write** on this repository.
+   Why bother: pushes authenticated as `GITHUB_TOKEN` do not fire
+   `pull_request` workflows on the auto-opened PR, so CI stays idle until a
+   human pushes. A non-`GITHUB_TOKEN` identity makes the auto-PR’s CI matrix
+   run immediately.
+
+Minimum viable: toggle (1). Best: (1) + (2).
 
 The shared script is `.github/scripts/rollup_changelog.py`:
 

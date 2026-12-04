@@ -128,7 +128,7 @@ jobs:
           git add CHANGELOG.md pyproject.toml uv.lock
           git commit -m "chore: roll up CHANGELOG [Unreleased] under [${TAG#v}] - ${DATE}"
           git push origin "${BRANCH}"
-          gh pr create \
+          if ! gh pr create \
             --base develop \
             --head "${BRANCH}" \
             --title "chore: roll up CHANGELOG [Unreleased] under [${TAG#v}] - ${DATE}" \
@@ -152,4 +152,10 @@ jobs:
 
           After review: \`gh pr merge <N> --admin --squash\`.
           EOF
-          )"
+          )"; then
+            echo "::error::gh pr create failed after pushing ${BRANCH}."
+            echo "::error::Fix: Settings → Actions → General → Workflow permissions → enable 'Allow GitHub Actions to create and approve pull requests' (required for GITHUB_TOKEN)."
+            echo "::error::Optional: set repo secret RELEASE_BOT_TOKEN (Contents + PRs write) so the auto-PR's CI runs on creation — see docs/DEVELOPMENT.md#release-automation-auth-required-for-auto-prs"
+            echo "::error::Branch ${BRANCH} is on origin; open the PR manually if needed: gh pr create --base develop --head ${BRANCH}"
+            exit 1
+          fi
