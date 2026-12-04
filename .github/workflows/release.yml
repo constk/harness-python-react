@@ -15,6 +15,9 @@ name: Release
 #
 # Auth: GITHUB_TOKEN is enough (tag + release created in-process).
 # Storage: SBOM is attached to the Release, not as an Actions artifact.
+#
+# Untrusted event fields (PR title, dispatch tag, merge SHA) enter shell only
+# via `env:` + strict regex validation — never via `${{ }}` inside `run:`.
 
 on:
   pull_request:
@@ -30,16 +33,18 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: write       # create tag + GitHub Release
-  packages: write       # push image to ghcr.io/<owner>/<repo>
-  pull-requests: read   # native generate_release_notes
-  actions: write        # workflow_dispatch changelog-rollup on PR path
+permissions: {}
 
 jobs:
   release:
     name: Build, SBOM, Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write       # create tag + GitHub Release
+      packages: write       # push image to ghcr.io/<owner>/<repo>
+      pull-requests: read   # native generate_release_notes
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
     if: >
       (github.event_name == 'pull_request' &&
        github.event.pull_request.merged == true &&
@@ -51,14 +56,27 @@ jobs:
       # Bump SHAs with the # vN.M.P annotation when a new release lands.
       - name: Resolve checkout ref
         id: checkout_ref
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+          PUSH_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "ref=${{ github.event.pull_request.merge_commit_sha }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "ref=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            if [[ ! "${MERGE_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::merge_commit_sha must be a 40-char hex SHA"
+              exit 1
+            fi
+            echo "ref=${MERGE_SHA}" >> "$GITHUB_OUTPUT"
+          elif [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            if [[ ! "${DISPATCH_TAG}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::dispatch tag must look like vX.Y.Z (got: ${DISPATCH_TAG})"
+              exit 1
+            fi
+            echo "ref=${DISPATCH_TAG}" >> "$GITHUB_OUTPUT"
           else
-            echo "ref=${{ github.ref }}" >> "$GITHUB_OUTPUT"
+            echo "ref=${PUSH_REF}" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
@@ -74,17 +92,21 @@ jobs:
 
       - name: Resolve version + commit
         id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          DISPATCH_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           PY_VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
           SHA="$(git rev-parse HEAD)"
 
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            TITLE="${{ github.event.pull_request.title }}"
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            TITLE="${PR_TITLE}"
             # Accept `release: v0.2.29` or `release: 0.2.29`
-            TITLE_VERSION="$(printf '%s' "$TITLE" | sed -E 's/^release:[[:space:]]*v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/I')"
-            if [ "$TITLE_VERSION" = "$TITLE" ] || [ -z "$TITLE_VERSION" ]; then
-              echo "::error::release PR title must look like 'release: vX.Y.Z' (got: $TITLE)"
+            TITLE_VERSION="$(printf '%s' "$TITLE" | sed -E 's/^release:[[:space:]]*v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/')"
+            if [[ ! "${TITLE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::release PR title must look like 'release: vX.Y.Z' (got: ${TITLE})"
               exit 1
             fi
             if [ "$TITLE_VERSION" != "$PY_VERSION" ]; then
@@ -92,14 +114,23 @@ jobs:
               exit 1
             fi
             VERSION="$PY_VERSION"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+          elif [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${DISPATCH_TAG}"
+            if [[ ! "${TAG}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::dispatch tag must look like vX.Y.Z (got: ${TAG})"
+              exit 1
+            fi
             VERSION="${TAG#v}"
             if [ "$VERSION" != "$PY_VERSION" ]; then
-              echo "::warning::dispatch tag v$VERSION != pyproject $PY_VERSION at checkout; publishing as v$VERSION"
+              echo "::error::dispatch tag v$VERSION != pyproject $PY_VERSION at checkout"
+              exit 1
             fi
           else
             VERSION="${GITHUB_REF_NAME#v}"
+            if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::tag version must be X.Y.Z (got: ${VERSION})"
+              exit 1
+            fi
             if [ "$VERSION" != "$PY_VERSION" ]; then
               echo "::error::tag v$VERSION != pyproject version $PY_VERSION"
               exit 1
@@ -121,11 +152,23 @@ jobs:
       - name: Install project (production deps only)
         run: uv sync --frozen --no-dev
 
+      # Fail before overwriting GHCR :latest if the CHANGELOG section is missing.
+      - name: Extract CHANGELOG section for release body
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python .github/scripts/extract_changelog_section.py \
+            --version "${VERSION}" \
+            --output release-notes.md
+
       - name: Build Docker image
+        env:
+          TAG_VERSION: ${{ steps.meta.outputs.tag_version }}
+          TAG_LATEST: ${{ steps.meta.outputs.tag_latest }}
         run: |
           docker build \
-            -t "${{ steps.meta.outputs.tag_version }}" \
-            -t "${{ steps.meta.outputs.tag_latest }}" \
+            -t "${TAG_VERSION}" \
+            -t "${TAG_LATEST}" \
             .
 
       - name: Log in to GHCR
@@ -136,9 +179,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push image
+        env:
+          TAG_VERSION: ${{ steps.meta.outputs.tag_version }}
+          TAG_LATEST: ${{ steps.meta.outputs.tag_latest }}
         run: |
-          docker push "${{ steps.meta.outputs.tag_version }}"
-          docker push "${{ steps.meta.outputs.tag_latest }}"
+          docker push "${TAG_VERSION}"
+          docker push "${TAG_LATEST}"
 
       # CycloneDX SBOM from the locked production wheel set. cyclonedx-bom
       # runs in an isolated `uvx --from` venv so it does not bleed into
@@ -149,12 +195,6 @@ jobs:
             cyclonedx-py environment .venv > sbom.json
           python -c "import json; data = json.load(open('sbom.json')); assert data.get('bomFormat') == 'CycloneDX', 'SBOM missing bomFormat field'"
           echo "SBOM components: $(python -c "import json; print(len(json.load(open('sbom.json')).get('components', [])))")"
-
-      - name: Extract CHANGELOG section for release body
-        run: |
-          python .github/scripts/extract_changelog_section.py \
-            --version "${{ steps.meta.outputs.version }}" \
-            --output release-notes.md
 
       # Creates the annotated tag (when missing) + publishes the Release.
       # body_path is prepended; generate_release_notes appends GitHub-native
@@ -167,24 +207,35 @@ jobs:
           name: ${{ steps.meta.outputs.tag }}
           body_path: release-notes.md
           generate_release_notes: true
+          draft: false
           files: sbom.json
           fail_on_unmatched_files: true
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Explicit dispatch whenever workflow_run.head_branch would NOT be
-      # the version tag: pull_request (head = PR branch) and this workflow's
-      # own workflow_dispatch (head = branch you ran from, usually main).
-      # Pure tag-push relies on workflow_run (head_branch = vX.Y.Z).
-      # Rollup is idempotent (skips if the rollup branch already exists).
+  # Narrow actions:write — only this job can dispatch other workflows.
+  trigger-rollup:
+    name: Dispatch changelog rollup
+    needs: release
+    runs-on: ubuntu-latest
+    if: >
+      needs.release.result == 'success' &&
+      (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+    permissions:
+      actions: write
+    steps:
       - name: Trigger changelog rollup
-        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         env:
-          # GITHUB_TOKEN (with actions: write) can dispatch; a Contents+PR
-          # RELEASE_BOT_TOKEN often lacks the Actions scope and would 403.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::refusing to dispatch rollup with non-semver tag: ${TAG}"
+            exit 1
+          fi
           gh workflow run changelog-rollup.yml \
-            --repo "${{ github.repository }}" \
-            -f tag="${{ steps.meta.outputs.tag }}"
+            --repo "${REPO}" \
+            -f "tag=${TAG}"

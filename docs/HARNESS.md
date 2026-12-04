@@ -19,7 +19,7 @@ The "harness" is the set of mechanical controls that make LLM-driven coding prod
 | **Secret scan** | Three checkpoints | local hook → pre-commit → `security.yml` gitleaks |
 | **Container scan** | HIGH/CRITICAL CVEs block | `security.yml` trivy-action |
 | **Dep scan** | Pinned + audited | pip-audit, npm audit |
-| **Release** | Reproducible artefacts | `release.yml` (image push to GHCR + CycloneDX SBOM) |
+| **Release** | Reproducible artefacts | `release.yml` (auto-tag on merged `release:` → main, softprops publish + GHCR + CycloneDX SBOM) |
 | **Eval** | LLM-output regressions | `src/eval/`, `eval/`, `eval-nightly.yml` (workflow_dispatch by default) |
 | **Issue execution** | GitHub stays canonical; Beads can drive local ready/blocked work | GitHub issue templates + PR template + optional `docs/BEADS.md` queue guidance |
 | **Agent hooks** | LLM coder side enforcement | `.claude/hooks/{pretooluse_bash, posttooluse_writeedit, sessionstart}.py` + `settings.local.json.example` |

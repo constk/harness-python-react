@@ -54,20 +54,28 @@ jobs:
 
       - name: Resolve tags + date
         id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${DISPATCH_TAG}"
+            if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::dispatch tag must look like vX.Y.Z (got: ${TAG})"
+              exit 1
+            fi
           else
             # Tag-push Release → head_branch is vX.Y.Z.
             # PR-merge Release → head_branch is the PR head (e.g. develop);
             # release.yml dispatches this workflow with the real tag in that
             # case, so skip the spurious workflow_run to avoid a race.
-            CANDIDATE="${{ github.event.workflow_run.head_branch }}"
+            CANDIDATE="${HEAD_BRANCH}"
             if [[ "${CANDIDATE}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
               TAG="${CANDIDATE}"
             else
-              echo "::notice::workflow_run head_branch '${CANDIDATE}' is not a version tag; skipping (expecting PR-path dispatch from release.yml)"
+              echo "::notice::workflow_run head_branch is not a version tag; skipping (expecting PR-path dispatch from release.yml)"
               echo "skip=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
