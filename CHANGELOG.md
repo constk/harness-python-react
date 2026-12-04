@@ -12,6 +12,8 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-04
+
 ### Added
 
 - Initial harness scaffold (Python 3.14 + FastAPI + Pydantic v2 + OpenTelemetry; React 19.2 + Vite + TypeScript strict).
@@ -25,4 +27,5 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 - This template was extracted from a prior LLM-coded project and generalised. The harness is the product; the scaffold exists so every gate has something to operate on.
 
-[Unreleased]: https://github.com/constk/harness-python-react/compare/v0.0.0...HEAD
+[Unreleased]: https://github.com/constk/harness-python-react/compare/v0.2.25...HEAD
+[0.2.25]: https://github.com/constk/harness-python-react/compare/v0.2.17...v0.2.25
