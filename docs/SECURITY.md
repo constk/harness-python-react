@@ -51,7 +51,9 @@ Merge to develop ──►  develop branch protection (15 required contexts, str
 Release PR       ──►  develop → main; main branch protection (15 required, strict: true)
                   │
                   ▼
-Tag v*.*.*       ──►  release.yml: build image, push to ghcr.io, generate SBOM, publish Release
+Merged release:  ──►  release.yml (same job): create v*.*.* tag, build image, push to ghcr.io,
+                  │   generate SBOM, softprops publish (CHANGELOG + native notes)
+                  │   (tag-push / workflow_dispatch still work for replay)
 ```
 
 ## Container hardening
