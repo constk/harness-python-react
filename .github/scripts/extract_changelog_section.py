@@ -34,8 +34,12 @@ def extract_section(text: str, version: str) -> str | None:
     if match is None:
         return None
     start = match.start()
-    next_heading = re.search(r"^## \[", text[match.end() :], re.MULTILINE)
-    end = match.end() + next_heading.start() if next_heading else len(text)
+    rest = text[match.end() :]
+    # Stop at the next Keep-a-Changelog heading OR the footer link block
+    # (`[0.2.25]: https://…`) so a last/only version section does not
+    # swallow compare links.
+    boundary = re.search(r"^## \[|^\[.+\]:\s+\S+", rest, re.MULTILINE)
+    end = match.end() + boundary.start() if boundary else len(text)
     section = text[start:end].strip()
     return section if section else None
 

@@ -62,6 +62,27 @@ def test_extract_missing_version(extract_mod: object) -> None:
     assert extract_mod.extract_section(SAMPLE, "9.9.9") is None  # type: ignore[attr-defined]
 
 
+def test_extract_last_section_excludes_footer(extract_mod: object) -> None:
+    text = SAMPLE + "\n[0.2.25]: https://example.com/compare/v0.2.17...v0.2.25\n"
+    section = extract_mod.extract_section(text, "0.2.25")  # type: ignore[attr-defined]
+    assert section is not None
+    assert section.startswith("## [0.2.25] - 2026-12-04")
+    assert "Old stuff" in section
+    assert "https://example.com" not in section
+
+
+def test_cli_missing_version_exits_1(
+    extract_mod: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(SAMPLE, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    rc = extract_mod.main(  # type: ignore[attr-defined]
+        ["--version", "9.9.9", "--changelog", str(changelog)]
+    )
+    assert rc == 1
+
+
 def test_cli_writes_output(
     extract_mod: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

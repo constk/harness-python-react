@@ -173,11 +173,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # PR-triggered path only: workflow_run.head_branch is the PR head
-      # (e.g. develop), not vX.Y.Z. Explicit dispatch carries the tag.
-      # Tag-push / dispatch paths rely on workflow_run (head_branch = tag).
+      # Explicit dispatch whenever workflow_run.head_branch would NOT be
+      # the version tag: pull_request (head = PR branch) and this workflow's
+      # own workflow_dispatch (head = branch you ran from, usually main).
+      # Pure tag-push relies on workflow_run (head_branch = vX.Y.Z).
+      # Rollup is idempotent (skips if the rollup branch already exists).
       - name: Trigger changelog rollup
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         env:
           # GITHUB_TOKEN (with actions: write) can dispatch; a Contents+PR
           # RELEASE_BOT_TOKEN often lacks the Actions scope and would 403.
