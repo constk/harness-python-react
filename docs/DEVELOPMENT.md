@@ -75,6 +75,38 @@ Every recipe uses `uv run --frozen` — bare `uv run` silently re-resolves when 
 - Feature branches are short-lived and named `<type>/<issue-number>-<kebab-title>`.
 - Optional Beads queues can mirror GitHub issues for local execution, but GitHub remains the source of truth for requirements, PR linkage, and closure. See `docs/BEADS.md`.
 
+## Agent commit identity
+
+Hosted Cursor Cloud Agents author as `Cursor Agent <cursoragent@cursor.com>` by
+platform default (no dashboard toggle to make the session owner the primary
+author). Squash-merging rewrites the *primary* author to the merger, but GitHub
+still credits `Co-authored-by: Cursor Agent <…>` trailers that the squash
+preserves from the PR commits — that is what puts **cursoragent** on the
+repository Contributors panel.
+
+**Policy for this repo (going forward):**
+
+1. Remap repo-local git identity to the first `[project].authors` entry in
+   `pyproject.toml` before any agent commit:
+
+   ```sh
+   python .claude/hooks/set_git_identity.py
+   ```
+
+   Claude Code `SessionStart` runs this automatically; Cursor Cloud agents must
+   follow `.cursor/rules/git-commit-identity.mdc`.
+2. Keep squash-merge for feature PRs so `main` / `develop` primary authors stay
+   human.
+3. Existing `Co-authored-by: Cursor Agent` trailers on already-merged commits
+   remain; GitHub may keep showing cursoragent until/unless history is rewritten
+   (we are not rewriting). New merges should stop adding that trailer.
+
+Tradeoff: Cloud Agent commits are HSM-signed as Cursor Agent. After remapping
+the author email, GitHub may show those commits as **Unverified**. That is an
+accepted cost of maintainer attribution for the portfolio surface.
+
+Forks: update `[project].authors` — the helper and rule both read from there.
+
 ## Commit messages
 
 Seven allowed prefixes (enforced in three places — `[tool.commitizen]`, `pr-title.yml`, `check_commit_types.py`):

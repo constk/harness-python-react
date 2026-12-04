@@ -1,0 +1,31 @@
+---
+description: Attribute agent commits to pyproject.toml authors, not cursoragent
+alwaysApply: true
+---
+
+# Git commit identity (Cloud / Claude agents)
+
+Hosted Cursor Cloud Agents default to `Cursor Agent <cursoragent@cursor.com>`.
+That identity survives into `main` via squash-merge `Co-authored-by:` trailers and
+shows up on the repository Contributors panel.
+
+**Before the first `git commit` in a session**, ensure repo-local identity matches
+the first `[project].authors` entry in `pyproject.toml`:
+
+```sh
+python .claude/hooks/set_git_identity.py
+```
+
+Or equivalently:
+
+```sh
+git config --local user.name "<authors[0].name>"
+git config --local user.email "<authors[0].email>"
+```
+
+Do **not** leave commits authored as `Cursor Agent` / `cursoragent@cursor.com`.
+Do **not** pass `--no-gpg-sign` / `--no-verify` (blocked by the bash hook).
+
+Tradeoff: commits signed with the Cloud Agent key may show as Unverified on
+GitHub when the author email is not the Cursor Agent identity. Attribution to
+the maintainer is intentional for this repo.
