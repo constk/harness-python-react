@@ -10,6 +10,10 @@ name: Pin freshness audit
 # blocking. Findings are surfaced as `::warning::` annotations and (when
 # any are found) auto-file an issue tagged `harness,security`.
 #
+# Dedup policy: if an open `harness,security` issue whose title contains
+# "pin-freshness audit" already exists, comment on it (and retitle when
+# the findings count changed) instead of opening a new issue every week.
+#
 # Script + 15 unit tests live in
 # `.github/scripts/check_pin_freshness.py` + `tests/test_check_pin_freshness.py`.
 
@@ -49,6 +53,8 @@ jobs:
       - name: File issue on findings
         # Only fire when default-mode (warn) found something — strict mode
         # already failed the workflow and operator attention is automatic.
+        # Dedup: reuse the open pin-freshness issue when one exists; create
+        # only when none is open (see header Dedup policy).
         if: >
           always() &&
           steps.audit.outputs.findings_count != '0' &&
@@ -59,10 +65,8 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          gh issue create \
-            --title "chore: pin-freshness audit found ${FINDINGS} stale pin(s)" \
-            --label "harness,security" \
-            --body "$(cat <<EOF
+          TITLE="chore: pin-freshness audit found ${FINDINGS} stale pin(s)"
+          BODY_CREATE="$(cat <<EOF
           The weekly pin-freshness audit flagged ${FINDINGS} stale pin(s).
 
           See the run log for the per-pin annotations: ${RUN_URL}
@@ -75,3 +79,31 @@ jobs:
           Closes when the offending pin is updated and the next audit run is clean.
           EOF
           )"
+          BODY_COMMENT="$(cat <<EOF
+          Re-ran: still ${FINDINGS} stale pin(s).
+
+          Latest run: ${RUN_URL}
+          EOF
+          )"
+
+          EXISTING="$(gh issue list \
+            --state open \
+            --label harness \
+            --label security \
+            --search 'pin-freshness audit in:title sort:created-asc' \
+            --json number,title \
+            --jq '.[0] // empty')"
+
+          if [ -n "${EXISTING}" ]; then
+            NUMBER="$(printf '%s' "${EXISTING}" | jq -r '.number')"
+            OLD_TITLE="$(printf '%s' "${EXISTING}" | jq -r '.title')"
+            gh issue comment "${NUMBER}" --body "${BODY_COMMENT}"
+            if [ "${OLD_TITLE}" != "${TITLE}" ]; then
+              gh issue edit "${NUMBER}" --title "${TITLE}"
+            fi
+          else
+            gh issue create \
+              --title "${TITLE}" \
+              --label "harness,security" \
+              --body "${BODY_CREATE}"
+          fi
