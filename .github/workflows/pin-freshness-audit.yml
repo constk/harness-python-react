@@ -90,7 +90,7 @@ jobs:
             --state open \
             --label harness \
             --label security \
-            --search 'pin-freshness audit in:title' \
+            --search 'pin-freshness audit in:title sort:created-asc' \
             --json number,title \
             --jq '.[0] // empty')"
 
