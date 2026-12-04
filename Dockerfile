@@ -47,10 +47,12 @@ RUN groupadd --system app \
 # The official slim image ships setuptools (and occasionally urllib3 /
 # msgpack) in the system site-packages. Those are unused at runtime —
 # the app runs from the copied .venv — but Trivy still flags fixable
-# HIGH/CRITICAL CVEs on them. Uninstall before dropping root; absent
-# packages are ignored so a future cleaner base image still builds.
+# HIGH/CRITICAL CVEs on them. Uninstall only when present; a real
+# uninstall failure must fail the build (no `|| true` mask).
 RUN for pkg in setuptools msgpack urllib3; do \
-      pip uninstall -y "$pkg" || true; \
+      if python -c "import importlib.metadata as m; m.distribution('${pkg}')" 2>/dev/null; then \
+        pip uninstall -y "$pkg"; \
+      fi; \
     done \
     && rm -rf /root/.cache/pip
 
