@@ -4,7 +4,7 @@ Short reflections from building this harness. Not a design doc — the *why* beh
 
 ## What surprised me
 
-I expected lint and types to catch most agent mistakes. They catch a lot, but the failures that actually burned time were **meta**: a required CI context drifting out of branch-protection JSON, a commit-type prefix in one allowlist and not the other, an Actions tag that still *looked* pinned while upstream had deleted it. The shape of the gate stayed green while the *gate about the gates* was wrong. That's why the meta-gates exist — and why pin-freshness is a separate weekly pass from the on-PR pin-shape check.
+I expected lint and types to catch most agent mistakes. They catch a lot, but the failures that burned time were **meta**: a required CI context drifting out of branch-protection JSON, a commit-type prefix in one allowlist and not the other, an Actions tag that still *looked* pinned while upstream had deleted it. The gate stayed green while the *gate about the gates* was wrong. That's why the meta-gates exist — and why pin-freshness is separate from the on-PR pin-shape check.
 
 A smaller surprise: squash-merge does **not** keep `cursoragent` off the Contributors panel. GitHub credits `Co-authored-by:` trailers from the squashed commits. Attribution is a product surface, not just a git config.
 
