@@ -112,6 +112,8 @@ The differentiator isn't the scaffold — it's that every layer of the pipeline 
 
 **Maintainers.** [`@constk`](https://github.com/constk) is currently the only maintainer. Solo-owner admin-merge is transitional (documented in [`CONTRIBUTING.md`](CONTRIBUTING.md)); collaborators are welcome via issue or PR.
 
+**Reflections:** [`LEARNING.md`](LEARNING.md) — what surprised me building the harness, which gate pays rent, and what a v2 would change.
+
 See [`docs/HARNESS.md`](docs/HARNESS.md) for the full umbrella. Highlights:
 
 - **Pydantic `StrictModel` everywhere a contract crosses a seam** (rejects unknown keys at construction).
@@ -125,6 +127,7 @@ See [`docs/HARNESS.md`](docs/HARNESS.md) for the full umbrella. Highlights:
 | File | Purpose |
 |---|---|
 | [`DEMO.md`](DEMO.md) | 60s gate walkthrough + planted-defects table |
+| [`LEARNING.md`](LEARNING.md) | Short design reflections (surprise / high-value gate / v2) |
 | [`docs/HARNESS.md`](docs/HARNESS.md) | Umbrella: every control + where it lives |
 | [`docs/INVARIANTS.md`](docs/INVARIANTS.md) | The numbered load-bearing rules |
 | [`docs/BOUNDARIES.md`](docs/BOUNDARIES.md) | Module layering + the import-linter contracts |
