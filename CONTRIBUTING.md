@@ -56,6 +56,8 @@ gh pr merge <N> --admin --squash --delete-branch
 
 …for `feat:` / `fix:` / `chore:` PRs, and `--admin --merge` (preserves history) for `release:` PRs. The `enforce_admins: false` line in `.github/branch-protection/{develop,main}.json` is the documented escape hatch — admin merge here is the documented single-owner workaround, not bypass of the gates (every required status check still has to pass).
 
+**Agent commit identity.** Squash-merge alone is not enough to keep `cursoragent` off the Contributors panel: GitHub credits `Co-authored-by:` trailers from the squashed commits. Agents must remap author identity via `python .claude/hooks/set_git_identity.py` (driven from `pyproject.toml` authors) before committing — see `docs/DEVELOPMENT.md#agent-commit-identity`.
+
 **When the exemption ends.** As soon as a second collaborator with merge rights is onboarded:
 
 1. Drop the `--admin` flag from the merge command and adopt standard PR review.
