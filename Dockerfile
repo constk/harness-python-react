@@ -51,20 +51,22 @@ RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
-# The official slim image ships setuptools (and occasionally urllib3 /
-# msgpack) in the system site-packages. Those are unused at runtime —
-# the app runs from the copied .venv — but Trivy still flags fixable
-# HIGH/CRITICAL CVEs on them. Uninstall only when present; a real
-# uninstall failure must fail the build (no `|| true` mask).
-# `$$pkg` escapes BuildKit's `${…}` / `$…` ARG expansion so the shell
-# loop variable reaches python/pip intact. pip/wheel last — after that
-# the uninstall tool itself is gone (healthcheck uses stdlib only).
-RUN for pkg in setuptools msgpack urllib3 wheel pip; do \
-      if python -c "import importlib.metadata as m; m.distribution(\"$$pkg\")" 2>/dev/null; then \
+# Remove unused system Python pkgs the slim image ships (ensurepip).
+# Use `pip show` (not importlib in a nested -c string) to gate uninstalls.
+# Then hard-delete any leftover dist-info/egg-info Trivy still fingerprints.
+# `$$pkg` escapes BuildKit ARG expansion so the shell loop var is intact.
+RUN set -eux; \
+    for pkg in setuptools msgpack urllib3 wheel pip; do \
+      if pip show "$$pkg" >/dev/null 2>&1; then \
         pip uninstall -y "$$pkg"; \
       fi; \
-    done \
-    && rm -rf /root/.cache/pip
+    done; \
+    rm -rf /root/.cache/pip; \
+    find /usr/local/lib -type d \( \
+      -name 'setuptools*' -o -name 'pkg_resources*' -o -name 'msgpack*' \
+      -o -name 'urllib3*' -o -name 'wheel*' -o -name 'pip*' \
+    \) -prune -exec rm -rf {} +; \
+    rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.*
 
 # Bring across only the venv (built above) and the application source.
 # The builder's pip install + uv binary stay behind in the builder
