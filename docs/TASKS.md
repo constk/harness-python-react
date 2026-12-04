@@ -80,7 +80,7 @@ Source of truth for the harness extraction. Cross-referenced with the [issues](h
 
 | # | Title | Size | Priority | Depends | Status |
 |---|---|---|---|---|---|
-| 27 | `test: end-to-end smoke (docker compose up, sample PR runs every gate green, eval workflow_dispatch)` | M | Critical | all above | ✅ |
+| 27 | `test: end-to-end smoke (docker compose up, sample PR runs every gate green, eval workflow_dispatch)` | M | Critical | all above | 📋 |
 
 ### Phase 9 — Publish
 
