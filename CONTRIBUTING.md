@@ -80,6 +80,21 @@ git commit -m "chore: renormalise line endings"
 
 After that, day-to-day work is unaffected.
 
+## Line endings (Windows clones)
+
+This repo enforces LF line endings via `.gitattributes` (`* text=auto eol=lf`)
+and the pre-commit hygiene hook. If you cloned on Windows with
+`core.autocrlf=true`, the first checkout after pulling the `.gitattributes`
+change can leave the working tree out of sync with the index. Renormalise
+once:
+
+```sh
+git add --renormalize .
+git commit -m "chore: renormalise line endings"
+```
+
+After that, day-to-day work is unaffected.
+
 ## Local pre-push gate
 
 ```sh
