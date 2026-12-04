@@ -67,15 +67,23 @@ jobs:
 
       - name: Resolve inputs
         id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRIOR: ${{ inputs.prior_tag }}
+          INPUT_DATE: ${{ inputs.date }}
         run: |
           set -euo pipefail
-          TAG="${{ inputs.tag }}"
-          if [ -z "${TAG}" ]; then
-            echo "::error::tag input is required"
+          TAG="${INPUT_TAG}"
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag must look like vX.Y.Z (got: ${TAG})"
             exit 1
           fi
           # Auto-resolve prior tag if not provided (mirrors changelog-rollup.yml).
-          PRIOR="${{ inputs.prior_tag }}"
+          PRIOR="${INPUT_PRIOR}"
+          if [ -n "${PRIOR}" ] && [[ ! "${PRIOR}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::prior_tag must look like vX.Y.Z (got: ${PRIOR})"
+            exit 1
+          fi
           if [ -z "${PRIOR}" ]; then
             if PRIOR=$(git describe --abbrev=0 --tags --match 'v*.*.*' "${TAG}^" 2>/dev/null); then
               echo "prior tag (resolved): ${PRIOR}"
@@ -90,9 +98,12 @@ jobs:
               fi
             fi
           fi
-          DATE="${{ inputs.date }}"
+          DATE="${INPUT_DATE}"
           if [ -z "${DATE}" ]; then
             DATE=$(date -u +%Y-%m-%d)
+          elif [[ ! "${DATE}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::date must be YYYY-MM-DD (got: ${DATE})"
+            exit 1
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "prior=${PRIOR}" >> "$GITHUB_OUTPUT"
@@ -124,11 +135,15 @@ jobs:
           fi
 
       - name: Run rollup script in pre-stage mode
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+          PRIOR: ${{ steps.resolve.outputs.prior }}
+          DATE: ${{ steps.resolve.outputs.date }}
         run: |
           python .github/scripts/rollup_changelog.py \
-            --tag "${{ steps.resolve.outputs.tag }}" \
-            --prior-tag "${{ steps.resolve.outputs.prior }}" \
-            --date "${{ steps.resolve.outputs.date }}" \
+            --tag "${TAG}" \
+            --prior-tag "${PRIOR}" \
+            --date "${DATE}" \
             --no-bump
 
       - name: Open prestage PR

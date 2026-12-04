@@ -121,21 +121,25 @@ jobs:
 
       - name: Run rollup script
         if: steps.resolve.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+          PRIOR: ${{ steps.resolve.outputs.prior }}
+          DATE: ${{ steps.resolve.outputs.date }}
         run: |
           python .github/scripts/rollup_changelog.py \
-            --tag "${{ steps.resolve.outputs.tag }}" \
-            --prior-tag "${{ steps.resolve.outputs.prior }}" \
-            --date "${{ steps.resolve.outputs.date }}"
+            --tag "${TAG}" \
+            --prior-tag "${PRIOR}" \
+            --date "${DATE}"
 
       - name: Open rollup PR
         if: steps.resolve.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.resolve.outputs.branch }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          DATE: ${{ steps.resolve.outputs.date }}
         run: |
           set -euo pipefail
-          BRANCH="${{ steps.resolve.outputs.branch }}"
-          TAG="${{ steps.resolve.outputs.tag }}"
-          DATE="${{ steps.resolve.outputs.date }}"
           # Idempotent: if the branch already exists from a previous replay,
           # bail rather than force-push (the existing PR is the source of truth).
           if git ls-remote --exit-code --heads origin "${BRANCH}" >/dev/null 2>&1; then
