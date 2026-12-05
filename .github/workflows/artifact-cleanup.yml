@@ -60,6 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           THRESHOLD_SECS: ${{ steps.threshold.outputs.secs }}
+          THRESHOLD_DAYS: ${{ steps.threshold.outputs.days }}
         run: |
           gh api --paginate \
             "/repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
@@ -73,16 +74,20 @@ jobs:
             > candidates.tsv
           count=$(wc -l < candidates.tsv | tr -d ' ')
           echo "count=${count}" >> "$GITHUB_OUTPUT"
-          echo "::notice::Found ${count} artifact(s) older than ${{ steps.threshold.outputs.days }} day(s)."
+          echo "::notice::Found ${count} artifact(s) older than ${THRESHOLD_DAYS} day(s)."
 
       - name: Summary (candidates)
         if: always()
+        env:
+          DRY_RUN: ${{ inputs.dry_run || 'false (scheduled)' }}
+          THRESHOLD_DAYS: ${{ steps.threshold.outputs.days }}
+          MATCHED_COUNT: ${{ steps.list.outputs.count }}
         run: |
           {
-            echo "### Artifact cleanup — dry_run=${{ inputs.dry_run || 'false (scheduled)' }}"
+            echo "### Artifact cleanup — dry_run=${DRY_RUN}"
             echo ""
-            echo "**Threshold:** older than ${{ steps.threshold.outputs.days }} day(s)"
-            echo "**Matched:** ${{ steps.list.outputs.count }} artifact(s)"
+            echo "**Threshold:** older than ${THRESHOLD_DAYS} day(s)"
+            echo "**Matched:** ${MATCHED_COUNT} artifact(s)"
             echo ""
             echo "| id | created_at | size (MB) | workflow | name |"
             echo "|---|---|---|---|---|"
