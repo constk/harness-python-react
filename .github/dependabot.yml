@@ -1,0 +1,11 @@
+# Dependabot — keep third-party GitHub Actions pins moving.
+# Action *shape* is still enforced by check_action_pins.py; *freshness* by
+# pin-freshness-audit.yml. Dependabot opens the bump PRs this policy describes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5

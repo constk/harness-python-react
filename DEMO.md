@@ -4,6 +4,8 @@ The harness claim is experiential, not rhetorical. This walkthrough plants one d
 
 Related docs: [`docs/BOUNDARIES.md`](docs/BOUNDARIES.md) (layer contracts), [`docs/HARNESS.md`](docs/HARNESS.md) (full control inventory), [`docs/INVARIANTS.md`](docs/INVARIANTS.md).
 
+Observability demo (separate from this walkthrough): `docker compose up`, hit `/api/v1/health`, then inspect the span timeline in Jaeger — screenshot in the README.
+
 ## Primary walkthrough — reverse import
 
 Layer flow is one-way: `api | eval → agent → tools → data → observability → models`. `src.models` may import **nothing** from `src/` ([`docs/BOUNDARIES.md`](docs/BOUNDARIES.md)). Gate: **Architecture (import-linter)** (`just architecture` / `uv run --frozen lint-imports`).
