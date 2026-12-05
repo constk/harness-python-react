@@ -48,22 +48,24 @@ The subject is **lowercase** after the colon. Title Case prose (`Add the thing`)
 
 > **Transitional — only while this repo has a single code owner.** Standard practice is a code-owner review on every PR. The flow below exists because GitHub forbids self-approval, so a single-owner repo cannot satisfy the "1 code-owner review" gate any other way. The exemption is **removed** the moment a second collaborator with merge rights joins.
 
-This repo currently runs with a single code owner (`* @constk` in `CODEOWNERS`). While in this state, the intended merge command is:
+This repo currently runs with a single code owner (`* @constk` in `CODEOWNERS`). While in this state, `@constk` is listed under `bypass_pull_request_allowances` in `.github/branch-protection/{develop,main}.json`, so merges can proceed **without** `--admin` once required status checks are green. Review count 1 and code-owner reviews still apply to everyone else.
+
+Preferred merge commands:
 
 ```sh
-gh pr merge <N> --admin --squash --delete-branch
+gh pr merge <N> --squash --delete-branch
 ```
 
-…for `feat:` / `fix:` / `chore:` PRs, and `--admin --merge` (preserves history) for `release:` PRs. The `enforce_admins: false` line in `.github/branch-protection/{develop,main}.json` is the documented escape hatch — admin merge here is the documented single-owner workaround, not bypass of the gates (every required status check still has to pass).
+…for `feat:` / `fix:` / `chore:` PRs, and `--merge` (preserves history) for `release:` PRs. Do **not** reach for `--admin` as the default path; the review bypass is the intended solo-owner workaround. Required status checks still must pass.
 
 **Agent commit identity.** Squash-merge alone is not enough to keep `cursoragent` off the Contributors panel: GitHub credits `Co-authored-by:` trailers from the squashed commits. Agents must remap author identity via `python .claude/hooks/set_git_identity.py` (driven from `pyproject.toml` authors) before committing — see `docs/DEVELOPMENT.md#agent-commit-identity`.
 
 **When the exemption ends.** As soon as a second collaborator with merge rights is onboarded:
 
-1. Drop the `--admin` flag from the merge command and adopt standard PR review.
-2. Remove this entire subsection.
+1. Remove `bypass_pull_request_allowances` from both branch-protection JSON files.
+2. Flip `enforce_admins` to `true` in the branch-protection JSON for both branches.
 3. Update `CODEOWNERS` to add the new collaborator.
-4. Flip `enforce_admins` to `true` in the branch-protection JSON for both branches. Leaving it `false` would keep the admin-bypass door open even after the single-owner workaround is no longer needed — defeats the point of removing the workaround.
+4. Remove this entire subsection and adopt standard PR review (no special merge flags).
 
 All four changes land in a single PR.
 
