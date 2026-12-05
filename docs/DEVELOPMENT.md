@@ -161,7 +161,7 @@ The `uv.lock` self-version is hand-edited (one line); avoid `uv lock` mid-PR bec
 The release flow chains four workflows and one script:
 
 1. **Pre-stage CHANGELOG** (`changelog-prestage.yml`, manual dispatch) — pass the new tag (e.g. `v0.3.0`); the workflow opens a `chore: pre-stage CHANGELOG …` PR against develop that merges `origin/main` into the branch and inserts the new `## [<version>] - <date>` heading + footer compare-link. Merge that PR.
-2. **Open the release PR** — `release: vX.Y.Z` from `develop` → `main`. Conflict-free now that develop has main's CHANGELOG shape. Admin-merge with `gh pr merge --admin --merge` once green.
+2. **Open the release PR** — `release: vX.Y.Z` from `develop` → `main`. Conflict-free now that develop has main's CHANGELOG shape. Merge with `gh pr merge --merge` once green (four-eyes), or `--admin --merge` when solo — see CONTRIBUTING.md.
 3. **`release.yml`** (on the merged `release:` PR) creates the `vX.Y.Z` tag, builds the image, pushes to GHCR, generates the CycloneDX SBOM, and publishes the GitHub Release via softprops (`body_path` = Keep-a-Changelog section prepend + `generate_release_notes`). Same-job tag+publish avoids the `GITHUB_TOKEN` “tag push does not start other workflows” trap. Manual `git tag` / tag-push and `workflow_dispatch` remain for replay.
 4. **`changelog-rollup.yml`** runs after Release succeeds (tag-push via `workflow_run`; PR-merge via explicit dispatch with the tag) and opens a `chore: roll up CHANGELOG …` PR against develop that bumps `pyproject.toml` + `uv.lock` PATCH (so develop's `[Unreleased]` section can accumulate again).
 
