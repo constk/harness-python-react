@@ -45,10 +45,10 @@ git push         ──►  CI:
 PR review        ──►  Code owner approval (CODEOWNERS)
                   │
                   ▼
-Merge to develop ──►  develop branch protection (15 required contexts, strict: false)
+Merge to develop ──►  develop branch protection (21 required contexts, strict: false)
                   │
                   ▼
-Release PR       ──►  develop → main; main branch protection (15 required, strict: true)
+Release PR       ──►  develop → main; main branch protection (21 required, strict: true)
                   │
                   ▼
 Merged release:  ──►  release.yml (same job): create v*.*.* tag, build image, push to ghcr.io,
