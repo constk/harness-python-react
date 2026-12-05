@@ -190,6 +190,14 @@ The release flow chains four workflows and one script:
 
 Minimum viable: toggle (1). Best: (1) + (2).
 
+**Verify**
+
+- Confirm the Actions create-and-approve-PRs toggle is enabled (required when
+  `gh pr create` falls back to `GITHUB_TOKEN`).
+- Confirm the `RELEASE_BOT_TOKEN` secret exists when you want CI to run on
+  auto-PR creation (without it, `GITHUB_TOKEN` pushes leave CI idle until a
+  human push).
+
 The shared script is `.github/scripts/rollup_changelog.py`:
 
 - `rollup_changelog.py --tag vX.Y.Z --prior-tag vA.B.C --date YYYY-MM-DD` — full rollup (CHANGELOG edits + version bump). Used by `changelog-rollup.yml` post-release.

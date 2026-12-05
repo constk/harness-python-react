@@ -16,6 +16,7 @@ The template targets the OWASP top-10 surface for a small Python+React service p
 | Commit-type drift | Commitizen ↔ pr-title.yml | `Commit-type sync` meta-gate compares the two allowlists |
 | Released image tampering | GHCR | `release.yml` ships a CycloneDX SBOM attached to the GitHub Release; image is built once per tag with reproducible deps via `uv sync --frozen --no-dev` |
 | Force-push to main | Default access | Branch protection: `allow_force_pushes: false`, `allow_deletions: false`, `require_code_owner_reviews: true`, required status checks |
+| Actions auto-PR create failure / idle CI on `GITHUB_TOKEN` pushes | `changelog-prestage.yml` / `changelog-rollup.yml` (`gh pr create`) | Enable the Actions “create and approve pull requests” toggle; optionally set `RELEASE_BOT_TOKEN` so the auto-PR’s CI matrix runs on creation. See [`docs/DEVELOPMENT.md#release-automation-auth-required-for-auto-prs`](DEVELOPMENT.md#release-automation-auth-required-for-auto-prs). |
 
 ## Defence-in-depth map
 
