@@ -128,8 +128,8 @@ Subject is **lowercase after the colon** (Title Case is rejected unless it's an 
 | `ci.yml` | push/PR to develop+main | Yes — backend + frontend gates + meta-gates + version/action/tests audits |
 | `security.yml` | push/PR + weekly schedule | Yes — 4 jobs (gitleaks, pip-audit, npm audit, trivy) |
 | `pr-title.yml` | PR open/edit/sync | Yes — conventional-commit lint |
-| `release.yml` | tag `v*.*.*` | No — tag-triggered |
-| `release-drafter.yml` | push to main + PR label events | No |
+| `release.yml` | merged `release:` → main, tag `v*.*.*`, or dispatch | No — auto-tags + publishes via softprops |
+| `release-drafter.yml` | push to main + PR label events | No — keeps a draft while PRs merge |
 | `branch-protection.yml` | weekly + push to .github/branch-protection/** | No |
 | `artifact-cleanup.yml` | weekly | No |
 | `eval-nightly.yml` | `workflow_dispatch` only by default | No |
@@ -162,9 +162,10 @@ The release flow chains four workflows and one script:
 
 1. **Pre-stage CHANGELOG** (`changelog-prestage.yml`, manual dispatch) — pass the new tag (e.g. `v0.3.0`); the workflow opens a `chore: pre-stage CHANGELOG …` PR against develop that merges `origin/main` into the branch and inserts the new `## [<version>] - <date>` heading + footer compare-link. Merge that PR.
 2. **Open the release PR** — `release: vX.Y.Z` from `develop` → `main`. Conflict-free now that develop has main's CHANGELOG shape. Admin-merge with `gh pr merge --admin --merge` once green.
-3. **Tag the merge commit** — `git tag vX.Y.Z && git push origin vX.Y.Z`. Triggers `release.yml`.
-4. **`release.yml`** builds the image, pushes to GHCR, generates the CycloneDX SBOM, publishes the GitHub Release.
-5. **`changelog-rollup.yml`** auto-fires on the successful release and opens a `chore: roll up CHANGELOG …` PR against develop that bumps `pyproject.toml` + `uv.lock` PATCH (so develop's `[Unreleased]` section can accumulate again).
+3. **`release.yml`** (on the merged `release:` PR) creates the `vX.Y.Z` tag, builds the image, pushes to GHCR, generates the CycloneDX SBOM, and publishes the GitHub Release via softprops (`body_path` = Keep-a-Changelog section prepend + `generate_release_notes`). Same-job tag+publish avoids the `GITHUB_TOKEN` “tag push does not start other workflows” trap. Manual `git tag` / tag-push and `workflow_dispatch` remain for replay.
+4. **`changelog-rollup.yml`** runs after Release succeeds (tag-push via `workflow_run`; PR-merge via explicit dispatch with the tag) and opens a `chore: roll up CHANGELOG …` PR against develop that bumps `pyproject.toml` + `uv.lock` PATCH (so develop's `[Unreleased]` section can accumulate again).
+
+`release-drafter.yml` continues to maintain a draft on `main` while PRs merge (commitizen / PR-title categories). softprops owns the published Release body.
 
 ### Release automation auth (required for auto-PRs)
 

@@ -12,6 +12,10 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 ## [Unreleased]
 
+### Added
+
+- Auto-tag + publish on merged `release:` → `main` via softprops/action-gh-release (Keep-a-Changelog section prepend + GitHub-native `generate_release_notes` + CycloneDX SBOM attach); release-drafter kept for draft notes while PRs merge. Tag-push / `workflow_dispatch` remain for replay. Changelog-rollup gets an explicit tag dispatch on the PR path so `workflow_run.head_branch` cannot mis-resolve.
+
 ## [0.2.29] - 2026-12-04
 
 ### Added
