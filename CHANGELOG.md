@@ -12,6 +12,8 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
 ### Added
 
 - Auto-tag + publish on merged `release:` → `main` via softprops/action-gh-release (Keep-a-Changelog section prepend + GitHub-native `generate_release_notes` + CycloneDX SBOM attach); release-drafter kept for draft notes while PRs merge. Tag-push / `workflow_dispatch` remain for replay. Changelog-rollup gets an explicit tag dispatch on the PR path so `workflow_run.head_branch` cannot mis-resolve.
@@ -39,6 +41,7 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 - This template was extracted from a prior LLM-coded project and generalised. The harness is the product; the scaffold exists so every gate has something to operate on.
 
-[Unreleased]: https://github.com/constk/harness-python-react/compare/v0.2.29...HEAD
+[Unreleased]: https://github.com/constk/harness-python-react/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/constk/harness-python-react/compare/v0.2.29...v0.3.0
 [0.2.29]: https://github.com/constk/harness-python-react/compare/v0.2.25...v0.2.29
 [0.2.25]: https://github.com/constk/harness-python-react/compare/v0.2.17...v0.2.25
