@@ -341,8 +341,8 @@ The error names the offending module, line, and contract — no guessing.
 - [ ] **Verify CI is green on a no-op PR** before merging real work.
 - [ ] **Apply branch protection** by setting a `BRANCH_PROTECTION_TOKEN` secret with `admin:repo` scope and triggering `branch-protection.yml`. The default `GITHUB_TOKEN` cannot edit branch protection on the repo it runs in.
 - [ ] **(Opt-in) Set `LLM_*` secrets** for the eval harness when you flip `eval-nightly.yml` to `schedule:`.
-- [ ] **Allow Actions to create PRs** — Settings → Actions → General → Workflow permissions → enable “Allow GitHub Actions to create and approve pull requests”. Without this, `changelog-rollup.yml` / `changelog-prestage.yml` push a branch then fail at `gh pr create`.
-- [ ] **(Opt-in) Provision `RELEASE_BOT_TOKEN`** — fine-grained PAT with Contents + Pull requests write, stored as a repo Actions secret. Lets the auto-PR’s CI matrix run on creation (GITHUB_TOKEN pushes do not). See `docs/DEVELOPMENT.md#release-automation-auth-required-for-auto-prs`.
+- [ ] **Confirm Actions create-PR enabled** — Settings → Actions → General → Workflow permissions → “Allow GitHub Actions to create and approve pull requests” is on. Without this, `changelog-rollup.yml` / `changelog-prestage.yml` push a branch then fail at `gh pr create`.
+- [ ] **(Opt-in) Confirm `RELEASE_BOT_TOKEN` secret exists** — fine-grained PAT with Contents + Pull requests write, stored as a repo Actions secret. Lets the auto-PR’s CI matrix run on creation (GITHUB_TOKEN pushes do not). See `docs/DEVELOPMENT.md#release-automation-auth-required-for-auto-prs`.
 
 ---
 
