@@ -204,8 +204,8 @@ Every push and every PR triggers GitHub Actions. **21 required contexts** must p
 | `branch-protection.yml` | Weekly + dispatch | Re-applies `.github/branch-protection/*.json` via `gh api`. Drift re-assertion. |
 | `eval-nightly.yml` | `workflow_dispatch` only by default | Runs `pytest eval/` against the configured LLM. Documented opt-in for `schedule:`. |
 | `artifact-cleanup.yml` | Weekly + dispatch | Prunes Actions artifacts older than 7 days. |
-| `release-drafter.yml` | Push to main + PR label events | Updates a draft GitHub Release under `v$RESOLVED_VERSION`. |
-| `release.yml` | On tag `v*.*.*` | Builds the image, pushes to GHCR, generates a CycloneDX SBOM, publishes the release. |
+| `release-drafter.yml` | Push to main + PR label events | Updates a draft GitHub Release under `v$RESOLVED_VERSION` while PRs merge. |
+| `release.yml` | Merged `release:` → main, tag `v*.*.*`, or dispatch | Auto-tags (PR path), builds image, CycloneDX SBOM, softprops publish (CHANGELOG prepend + native notes). |
 | `changelog-rollup.yml` | After release.yml succeeds + dispatch | Opens a `chore: roll up CHANGELOG …` PR against `develop` — moves `[Unreleased]` entries under the released version's heading + bumps `pyproject.toml` + `uv.lock` PATCH. |
 | `codeql.yml` | `workflow_dispatch` only (placeholder) | Static analysis. Activate when the repo is public or has GHAS. |
 

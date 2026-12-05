@@ -1,8 +1,9 @@
 name: Release Drafter
 
 # Updates a draft GitHub Release on every push to `main` and on PR
-# label / open / reopen events. The drafted release body becomes the
-# `release.yml` workflow's input on tag push (see release.yml).
+# label / open / reopen events. Drafts mirror commitizen / PR-title
+# categories while PRs merge; `release.yml` (softprops) publishes the
+# tagged Release with Keep-a-Changelog prepend + native generate notes.
 #
 # Single-source-of-truth: the categories + version-resolver in
 # .github/release-drafter.yml mirror the conventional-commit prefixes

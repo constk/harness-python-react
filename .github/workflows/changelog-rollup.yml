@@ -54,19 +54,37 @@ jobs:
 
       - name: Resolve tags + date
         id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${DISPATCH_TAG}"
+            if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::dispatch tag must look like vX.Y.Z (got: ${TAG})"
+              exit 1
+            fi
           else
-            # release.yml runs on tag pushes; the head_branch on the
-            # workflow_run payload carries the tag name in that case.
-            TAG="${{ github.event.workflow_run.head_branch }}"
+            # Tag-push Release → head_branch is vX.Y.Z.
+            # PR-merge Release → head_branch is the PR head (e.g. develop);
+            # release.yml dispatches this workflow with the real tag in that
+            # case, so skip the spurious workflow_run to avoid a race.
+            CANDIDATE="${HEAD_BRANCH}"
+            if [[ "${CANDIDATE}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              TAG="${CANDIDATE}"
+            else
+              echo "::notice::workflow_run head_branch is not a version tag; skipping (expecting PR-path dispatch from release.yml)"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
           if [ -z "${TAG}" ]; then
             echo "::error::could not resolve released tag from trigger payload"
             exit 1
           fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
           # Resolve the tag's prior tag. `git describe ... <tag>^` errors when
           # there is no prior — catch and treat as empty (first release).
           if PRIOR=$(git describe --abbrev=0 --tags --match 'v*.*.*' "${TAG}^" 2>/dev/null); then
@@ -102,20 +120,26 @@ jobs:
           echo "branch=chore/changelog-rollup-${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Run rollup script
+        if: steps.resolve.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+          PRIOR: ${{ steps.resolve.outputs.prior }}
+          DATE: ${{ steps.resolve.outputs.date }}
         run: |
           python .github/scripts/rollup_changelog.py \
-            --tag "${{ steps.resolve.outputs.tag }}" \
-            --prior-tag "${{ steps.resolve.outputs.prior }}" \
-            --date "${{ steps.resolve.outputs.date }}"
+            --tag "${TAG}" \
+            --prior-tag "${PRIOR}" \
+            --date "${DATE}"
 
       - name: Open rollup PR
+        if: steps.resolve.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.resolve.outputs.branch }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          DATE: ${{ steps.resolve.outputs.date }}
         run: |
           set -euo pipefail
-          BRANCH="${{ steps.resolve.outputs.branch }}"
-          TAG="${{ steps.resolve.outputs.tag }}"
-          DATE="${{ steps.resolve.outputs.date }}"
           # Idempotent: if the branch already exists from a previous replay,
           # bail rather than force-push (the existing PR is the source of truth).
           if git ls-remote --exit-code --heads origin "${BRANCH}" >/dev/null 2>&1; then
