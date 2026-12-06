@@ -72,17 +72,22 @@ Every recipe uses `uv run --frozen` — bare `uv run` silently re-resolves when 
 
 - `main` is protected: every required CI context must pass + 1 review + commit-type sync + branch-protection sync.
 - `develop` is the integration branch; same gates as `main` minus a strictness flag (`strict: false` so PRs don't need rebases).
-- Feature branches are short-lived and named `<type>/<issue-number>-<kebab-title>`.
+- Feature branches are short-lived and named `<type>/<issue-number>-<kebab-title>` — agent-authored branches included.
+- Head branches are deleted automatically on merge (repo setting *Automatically delete head branches*).
 - Optional Beads queues can mirror GitHub issues for local execution, but GitHub remains the source of truth for requirements, PR linkage, and closure. See `docs/BEADS.md`.
 
 ## Agent commit identity
+
+Most commits in this repo are written by LLM coding agents under the
+maintainer's direction; the README's [How this was built](../README.md#how-this-was-built)
+section says so. Commits are nonetheless *authored* as the maintainer, because
+the maintainer directs and is accountable for every agent change that merges.
 
 Hosted Cursor Cloud Agents author as `Cursor Agent <cursoragent@cursor.com>` by
 platform default (no dashboard toggle to make the session owner the primary
 author). Squash-merging rewrites the *primary* author to the merger, but GitHub
 still credits `Co-authored-by: Cursor Agent <…>` trailers that the squash
-preserves from the PR commits — that is what puts **cursoragent** on the
-repository Contributors panel.
+preserves from the PR commits.
 
 **Policy for this repo (going forward):**
 
@@ -103,7 +108,8 @@ repository Contributors panel.
 
 Tradeoff: Cloud Agent commits are HSM-signed as Cursor Agent. After remapping
 the author email, GitHub may show those commits as **Unverified**. That is an
-accepted cost of maintainer attribution for the portfolio surface.
+accepted cost of maintainer attribution; agent authorship is disclosed in the
+README rather than in each commit.
 
 Forks: update `[project].authors` — the helper and rule both read from there.
 

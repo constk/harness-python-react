@@ -1,13 +1,18 @@
 ---
-description: Attribute agent commits to pyproject.toml authors, not cursoragent
+description: Attribute agent commits to the accountable maintainer (pyproject.toml authors); disclosure lives in the README
 alwaysApply: true
 ---
 
 # Git commit identity (Cloud / Claude agents)
 
 Hosted Cursor Cloud Agents default to `Cursor Agent <cursoragent@cursor.com>`.
-That identity survives into `main` via squash-merge `Co-authored-by:` trailers and
-shows up on the repository Contributors panel.
+This repo authors agent commits as the maintainer instead, because the
+maintainer directs and is accountable for every change that merges. That
+agents wrote most of the code is disclosed in the README's "How this was
+built" section — this rule is attribution, not concealment.
+
+Branches follow `<type>/<issue-number>-<kebab-title>` (e.g.
+`docs/160-readme-honesty-pass`), never `cursor/*`.
 
 **Before the first `git commit` in a session**, ensure repo-local identity matches
 the first `[project].authors` entry in `pyproject.toml`:
@@ -28,4 +33,4 @@ Do **not** pass `--no-gpg-sign` / `--no-verify` (blocked by the bash hook).
 
 Tradeoff: commits signed with the Cloud Agent key may show as Unverified on
 GitHub when the author email is not the Cursor Agent identity. Attribution to
-the maintainer is intentional for this repo.
+the maintainer is intentional for this repo and disclosed in the README.

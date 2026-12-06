@@ -2,9 +2,9 @@
 """Remap local git author identity to the first pyproject.toml author.
 
 Hosted Cursor Cloud Agents default to ``Cursor Agent <cursoragent@cursor.com>``.
-Squash-merges re-author as the merger, but GitHub preserves
-``Co-authored-by: Cursor Agent <…>`` from the PR commits — that trailer is what
-puts cursoragent on the repository Contributors panel.
+This repo authors agent commits as the maintainer, who directs and is
+accountable for them; the README's "How this was built" section discloses that
+agents wrote most of the code.
 
 This helper sets *local* (repo) ``user.name`` / ``user.email`` from
 ``[project].authors[0]`` so new agent commits attribute to the maintainer.

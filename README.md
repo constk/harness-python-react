@@ -8,7 +8,7 @@
 [![React 19.2](https://img.shields.io/badge/react-19.2-61dafb.svg)](https://react.dev/)
 [![Coverage 98%](https://img.shields.io/badge/coverage-98%25-brightgreen.svg)](docs/HARNESS.md)
 
-> Production-grade SDLC harness for human–LLM coding collaborations — keeping quality consistent regardless of who shipped the code. Python (FastAPI) + Vite/React/TypeScript, with every gate (lint, types, architecture, security, eval) enforced mechanically in CI, not by discipline.
+> Production-grade SDLC harness for human–LLM coding collaborations — keeping quality consistent regardless of who shipped the code. Python (FastAPI) + Vite/React/TypeScript, with every gate (lint, types, architecture, security, eval) enforced mechanically in CI, not by discipline. Most of this repo was itself written by LLM coding agents under maintainer direction — see [How this was built](#how-this-was-built).
 
 ## What ships
 
@@ -16,7 +16,7 @@
 - **Frontend:** Node 24 LTS, React 19.2, Vite 8, TypeScript strict, ESLint 10 flat config, Prettier, Vitest + jsdom + Testing Library.
 - **Eval harness:** provider-agnostic runner + LLM-judge `Protocol`, three tolerance modes (exact / numeric / semantic), one example golden case, nightly workflow (disabled by default).
 - **CI:** 21 required status checks across `ci.yml` (lint/format, mypy strict, unit tests, coverage, import-linter architecture, pre-commit, frontend build, frontend quality, branch-protection sync, commit-type sync, version/action/tests/docs audits) + `security.yml` (gitleaks, pip-audit, npm audit, trivy) + PR-title lint.
-- **Release:** tag-triggered workflow that builds the image, pushes to `ghcr.io`, generates a CycloneDX SBOM, and publishes the GitHub Release.
+- **Release:** merging a `release: vX.Y.Z` PR into `main` tags it, builds the image, pushes to `ghcr.io`, generates a CycloneDX SBOM, and publishes the GitHub Release (CHANGELOG section + generated notes); a follow-up PR rolls the CHANGELOG forward on `develop`.
 - **Agent integration:** `.claude/hooks/` (forbidden-flag blocker, secret scan, formatter dispatch, SessionStart context) + six auto-activating skills (architect / code-reviewer / devops / frontend / qa-engineer / technical-writer).
 - **Issue execution:** GitHub Issues remain the external source of truth; optional Beads guidance adds a local dependency-aware execution queue without changing issue closure authority.
 - **Docker:** multi-stage Dockerfile (non-root, healthcheck), `docker compose up` boots app + frontend + Jaeger.
@@ -69,7 +69,7 @@ Required test coverage of 75.0% reached. Total coverage: 98.64%
 
 ### CI on a sample PR
 
-Ten jobs across `ci.yml` (eight backend + two frontend) — all green:
+A sample PR from when `ci.yml` had ten jobs (eight backend + two frontend), all green. The required set has since grown to 21 checks; the CI badge above shows the live state.
 
 ![CI status](docs/images/ci-green.png)
 
@@ -95,9 +95,9 @@ The differentiator isn't the scaffold — it's that every layer of the pipeline 
 
 **Try it yourself:** [`DEMO.md`](DEMO.md) — ~60s reverse-import → `lint-imports` fail → fix → green, plus a planted-defects table across gates.
 
-**So what.** `develop` requires **21** status checks (contexts in [`.github/branch-protection/develop.json`](.github/branch-protection/develop.json)); line coverage sits at **98%** (README badge / local `pytest --cov`). On this branch a planted-defects pass caught **5/5** deliberate mistakes (architecture, mypy, StrictModel unit test, ruff check, ruff format) — see [`DEMO.md`](DEMO.md). Weekly `schedule`d [`security.yml`](https://github.com/constk/harness-python-react/actions/workflows/security.yml) on `main` has failed its newest **18** runs in a row (2026-06-22 → 2026-10-19) with the same three jobs red — `Python deps (pip-audit)`, `Frontend deps (npm audit)`, `Container image scan (trivy)` — the continuous re-scan class keeping stale deps visible until they move (last green schedule: 2026-06-15).
+**So what.** `develop` requires **21** status checks (contexts in [`.github/branch-protection/develop.json`](.github/branch-protection/develop.json)). A planted-defects pass caught **5/5** deliberate mistakes (architecture, mypy, StrictModel unit test, ruff check, ruff format) — see [`DEMO.md`](DEMO.md). The weekly scheduled [`security.yml`](https://github.com/constk/harness-python-react/actions/workflows/security.yml?query=event%3Aschedule) re-scan showed why it exists: from 2026-06-22 to 2026-10-19 it failed **18** weeks in a row on `main` with the same three jobs red (`Python deps (pip-audit)`, `Frontend deps (npm audit)`, `Container image scan (trivy)`), keeping stale dependencies visible until [#126](https://github.com/constk/harness-python-react/pull/126) bumped them on 2026-12-04. The Security badge above shows the live state.
 
-**Maintainers.** [`@constk`](https://github.com/constk) is currently the only maintainer. Solo-owner admin-merge is transitional (documented in [`CONTRIBUTING.md`](CONTRIBUTING.md)); collaborators are welcome via issue or PR.
+**Maintainers.** [`@constk`](https://github.com/constk) is the only maintainer. With no second reviewer available, PRs are admin-merged once every required check is green — the standing solo path in [`CONTRIBUTING.md`](CONTRIBUTING.md#solo-maintainer-merge-policy) (`enforce_admins: false`). Every merge so far has gone that way, so merged PRs show no approving review; four-eyes review applies once a second write collaborator joins. Collaborators are welcome via issue or PR.
 
 **Reflections:** [`LEARNING.md`](LEARNING.md) — what surprised me building the harness, which gate pays rent, and what a v2 would change.
 
@@ -108,6 +108,16 @@ See [`docs/HARNESS.md`](docs/HARNESS.md) for the full umbrella. Highlights:
 - **Three independent secret scans** (PreToolUse hook → pre-commit gitleaks → CI gitleaks).
 - **Two meta-gates** that catch *drift in the gates themselves*: `Branch-protection contexts sync` (workflow jobs vs branch-protection JSON) and `Commit-type sync` (commitizen schema vs PR-title allowlist).
 - **CycloneDX SBOM attached to every release** for supply-chain attestation.
+
+## How this was built
+
+Most of the code and docs here were written by LLM coding agents — Cursor Cloud Agents and Claude Code — working under the maintainer's direction. The human part: deciding what to build, writing or approving each spec (a GitHub Issue), reviewing diffs and the agent review fleet's verdicts, owning the gates, and making every merge and release call. That split is the point of the harness: agent-written code clears the same mechanical bar as anything else.
+
+Provenance is visible, not hidden:
+
+- **Branches.** Agent work lands through ordinary PRs on `<type>/<issue>-<title>` branches like any other change, with `Closes #<issue>` and the same required checks. Earlier agent PRs used `cursor/*` branch names; those remain visible in the PR history.
+- **Commit author.** Commits are authored as the maintainer by design: [`.claude/hooks/set_git_identity.py`](.claude/hooks/set_git_identity.py) (Claude Code `SessionStart`) and [`.cursor/rules/git-commit-identity.mdc`](.cursor/rules/git-commit-identity.mdc) set repo-local git identity from `[project].authors`. The maintainer is accountable for everything merged; this section is the disclosure that agents wrote most of it.
+- **Reviews.** The agent review fleet (code-reviewer, test-runner, security-auditor) runs on each PR, but the agent token cannot post formal GitHub reviews, so its verdicts don't appear as approvals — see **Maintainers** above.
 
 ## Documentation
 

@@ -42,7 +42,7 @@ The subject is **lowercase** after the colon. Title Case prose (`Add the thing`)
    - **Invariants affected** — cite numbered rules from `docs/INVARIANTS.md`
    - **New deps / actions / external surface** (anchor for supply-chain review)
    - **Screenshots** (UI changes only)
-6. Wait for green CI + a code-owner review before merging.
+6. Wait for green CI + one approving review from a write collaborator before merging (solo maintainer: see below).
 
 ### Solo-maintainer merge policy
 
@@ -66,7 +66,9 @@ gh pr merge <N> --admin --merge --delete-branch   # release:
 
 Do **not** add `bypass_pull_request_allowances` — that skips the PR requirement itself and is the wrong tool once any second writer exists.
 
-**Agent commit identity.** Squash-merge alone is not enough to keep `cursoragent` off the Contributors panel: GitHub credits `Co-authored-by:` trailers from the squashed commits. Agents must remap author identity via `python .claude/hooks/set_git_identity.py` (driven from `pyproject.toml` authors) before committing — see `docs/DEVELOPMENT.md#agent-commit-identity`.
+**In practice.** There is no second reviewer yet, so every merge to date has been an admin-merge after green checks; merged PRs show no approving review.
+
+**Agent commit identity.** Agent commits are authored as the maintainer by design, so the maintainer is accountable for what merges; the README's [How this was built](README.md#how-this-was-built) section discloses that agents wrote most of the code. Agents set the identity via `python .claude/hooks/set_git_identity.py` (driven from `pyproject.toml` authors) before committing — see `docs/DEVELOPMENT.md#agent-commit-identity`.
 
 **When tightening.** Once reviews are reliably available from a second maintainer:
 

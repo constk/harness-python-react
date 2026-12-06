@@ -15,7 +15,7 @@ The template targets the OWASP top-10 surface for a small Python+React service p
 | Required-check drift | `.github/branch-protection/*.json` | `Branch-protection contexts sync` meta-gate fails CI when JSON contexts disagree with workflow jobs on disk |
 | Commit-type drift | Commitizen ↔ pr-title.yml | `Commit-type sync` meta-gate compares the two allowlists |
 | Released image tampering | GHCR | `release.yml` ships a CycloneDX SBOM attached to the GitHub Release; image is built once per tag with reproducible deps via `uv sync --frozen --no-dev` |
-| Force-push to main | Default access | Branch protection: `allow_force_pushes: false`, `allow_deletions: false`, `require_code_owner_reviews: true`, required status checks |
+| Force-push to main | Default access | Branch protection: `allow_force_pushes: false`, `allow_deletions: false`, 21 required status checks, `required_approving_review_count: 1` (any write collaborator; `require_code_owner_reviews: false`). `enforce_admins: false` leaves the solo admin-merge path open — see [`CONTRIBUTING.md`](../CONTRIBUTING.md#solo-maintainer-merge-policy) |
 | Actions auto-PR create failure / idle CI on `GITHUB_TOKEN` pushes | `changelog-prestage.yml` / `changelog-rollup.yml` (`gh pr create`) | Enable the Actions “create and approve pull requests” toggle; optionally set `RELEASE_BOT_TOKEN` so the auto-PR’s CI matrix runs on creation. See [`docs/DEVELOPMENT.md#release-automation-auth-required-for-auto-prs`](DEVELOPMENT.md#release-automation-auth-required-for-auto-prs). |
 
 ## Defence-in-depth map
@@ -43,7 +43,8 @@ git push         ──►  CI:
                        • Container image scan (trivy)
                   │
                   ▼
-PR review        ──►  Code owner approval (CODEOWNERS)
+PR review        ──►  1 approval from any write collaborator
+                      (solo maintainer: admin-merge after green checks)
                   │
                   ▼
 Merge to develop ──►  develop branch protection (21 required contexts, strict: false)
