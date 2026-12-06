@@ -12,6 +12,15 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-06
+
+### Housekeeping
+
+- Env-sanitize remaining expression→shell interpolations in `artifact-cleanup.yml`.
+- Solo-maintainer merge UX: `require_code_owner_reviews: false` + documented peer-review vs admin-merge path.
+- RELEASE_BOT_TOKEN / Actions create-PR verification checklist in docs.
+- Jaeger UI trace screenshot wired into README/DEMO; Dependabot `github-actions` weekly pin bumps.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added
@@ -41,7 +50,8 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 - This template was extracted from a prior LLM-coded project and generalised. The harness is the product; the scaffold exists so every gate has something to operate on.
 
-[Unreleased]: https://github.com/constk/harness-python-react/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/constk/harness-python-react/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/constk/harness-python-react/compare/v0.3.0...v0.3.5
 [0.3.0]: https://github.com/constk/harness-python-react/compare/v0.2.29...v0.3.0
 [0.2.29]: https://github.com/constk/harness-python-react/compare/v0.2.25...v0.2.29
 [0.2.25]: https://github.com/constk/harness-python-react/compare/v0.2.17...v0.2.25
