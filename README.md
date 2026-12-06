@@ -40,20 +40,20 @@ The pre-push gate is `just check` (= ruff + mypy + import-linter + pytest). For 
 
 ### `just check` — local pre-push gate
 
-What every contributor sees before pushing:
+Output as of v0.3.7-dev on `develop`, 2026-12-07 (dated snapshot; numbers grow as the repo does):
 
 ```text
 $ uv run --frozen ruff check .
 All checks passed!
 
 $ uv run --frozen ruff format --check .
-37 files already formatted
+67 files already formatted
 
 $ uv run --frozen mypy --strict src/ tests/
-Success: no issues found in 31 source files
+Success: no issues found in 49 source files
 
 $ uv run --frozen lint-imports
-Analyzed 24 files, 15 dependencies.
+Analyzed 26 files, 15 dependencies.
 
 src layers flow one-way (api/eval -> agent -> tools -> data -> observability ->
 models) KEPT
@@ -62,7 +62,7 @@ src.models depends on nothing in src/ KEPT
 Contracts: 2 kept, 0 broken.
 
 $ uv run --frozen pytest tests/ --cov=src --cov-report=term
-============================= 40 passed in 0.75s ==============================
+288 passed in 0.46s
 TOTAL                             221      3    99%
 Required test coverage of 75.0% reached. Total coverage: 98.64%
 ```
