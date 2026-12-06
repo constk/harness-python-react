@@ -32,6 +32,8 @@ def _load_script() -> Any:
 
 
 cvb = _load_script()
+# The sibling import inside check_version_bump registered the policy module.
+vbp = sys.modules["version_bump_policy"]
 
 
 def pyproject_text(version: str, deps: str = "") -> str:

@@ -14,7 +14,7 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 ### Fixes
 
-- `Version bump check` now requires one bump per release cycle instead of one per PR: a PR that changes what ships (`feat`/`fix`/`refactor`, runtime paths, or the `[project]` table) must carry a version ahead of the newest `vX.Y.Z` tag; docs/chore/ci/test PRs pass without bumping. Dependabot PRs are exempt, and Dependabot github-actions updates are grouped into one weekly PR.
+- `Version bump check` now requires one bump per release cycle instead of one per PR: a PR that changes what ships (`feat`/`fix`/`refactor`, runtime paths, or the `[project]` table) must carry a version ahead of the newest `vX.Y.Z` tag; docs/chore/test PRs pass without bumping. Dependabot PRs touching only `.github/` are exempt, and Dependabot github-actions updates are grouped into one weekly PR.
 
 ## [0.3.6] - 2026-12-06
 

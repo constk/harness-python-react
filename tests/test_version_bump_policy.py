@@ -2,35 +2,9 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-from pathlib import Path
-from typing import Any
-
 import pytest
 
-SCRIPT_PATH = (
-    Path(__file__).resolve().parent.parent
-    / ".github"
-    / "scripts"
-    / "version_bump_policy.py"
-)
-
-
-def _load_script() -> Any:
-    """Load the policy module by file path (it lives outside src/)."""
-    spec = importlib.util.spec_from_file_location("version_bump_policy", SCRIPT_PATH)
-    if spec is None or spec.loader is None:
-        msg = f"Could not load script at {SCRIPT_PATH}"
-        raise RuntimeError(msg)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-vbp = _load_script()
-
+from tests._version_bump_support import vbp
 
 # ---------- is_release_pr ----------
 
@@ -186,10 +160,3 @@ def test_version_is_ahead_feat_needs_minor(capsys: pytest.CaptureFixture[str]) -
         is False
     )
     assert "needs a MINOR bump" in capsys.readouterr().out
-
-
-def test_version_is_ahead_prerelease_head_falls_back_to_base(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    assert vbp.version_is_ahead("0.4.0rc1", "0.3.7", "develop", (0, 3, 6)) is True
-    assert "Version bumped: 0.3.7 -> 0.4.0rc1" in capsys.readouterr().out

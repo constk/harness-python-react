@@ -110,7 +110,8 @@ jobs:
     runs-on: ubuntu-latest
     # PRs that change what ships must carry a [project] version ahead of the
     # newest vX.Y.Z tag (one bump per release cycle), and uv.lock's
-    # self-version must always match. release: and Dependabot PRs exempt.
+    # self-version must always match. Dependabot PRs touching only .github/
+    # are exempt; release: PRs need only be ahead of the newest tag.
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0

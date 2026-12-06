@@ -136,6 +136,7 @@ def changed_files(base_ref: str) -> list[str]:
                 "git",
                 "diff",
                 "--name-only",
+                "--no-renames",  # list both sides, or a move out of src/ hides
                 "-z",  # unquoted paths: core.quotePath would hide non-ASCII
                 f"origin/{base_ref}...HEAD",
             ],
@@ -209,6 +210,14 @@ def main() -> int:
         print(f"::error::{e}")
         return 2
 
+    head_v = parse_semver(head_pp)
+    if head_v is None:
+        print(
+            f"::error::pyproject version {head_pp!r} is not plain X.Y.Z; the "
+            "gate can't compare it against release tags."
+        )
+        return 2
+
     print(f"HEAD pyproject version:    {head_pp}")
     print(f"HEAD uv.lock self-version: {head_lock}")
     failed = False
@@ -220,8 +229,7 @@ def main() -> int:
         except RuntimeError as e:
             print(f"::error::{e}")
             return 2
-        head_v = parse_semver(head_pp)
-        if last is not None and head_v is not None and not head_v > last:
+        if last is not None and not head_v > last:
             print(
                 f"::error::release: PR version {head_pp} is not ahead of the "
                 f"latest release v{'.'.join(map(str, last))}; the tag exists."

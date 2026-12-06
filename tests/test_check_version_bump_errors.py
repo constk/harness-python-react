@@ -97,6 +97,28 @@ def test_changed_files_reads_nul_separated_paths(
     monkeypatch.setattr(cvb.subprocess, "check_output", fake_output)
     assert cvb.changed_files("develop") == ["src/caf\u00e9.py", "README.md"]
     assert "-z" in calls[0]
+    assert "--no-renames" in calls[0]
+
+
+@pytest.mark.parametrize("version", ["0.4.0rc1", "1.6.6.post1"])
+def test_main_non_plain_head_version_exits_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    version: str,
+) -> None:
+    write_repo(
+        tmp_path,
+        monkeypatch,
+        pyproject=pyproject_text(version),
+        lock_version=version,
+    )
+    monkeypatch.setenv("GITHUB_BASE_REF", "develop")
+    set_event_payload(monkeypatch, tmp_path, "fix: x")
+    stub_git(monkeypatch, pyproject_text("1.6.5"), files=["src/a.py"], tags=["v1.6.5"])
+
+    assert cvb.main() == 2
+    assert "is not plain X.Y.Z" in capsys.readouterr().out
 
 
 def test_main_uv_lock_mismatch_fails(
