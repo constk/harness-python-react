@@ -73,7 +73,8 @@ def strip_query_from_server_span(span: trace.Span, _scope: dict[str, Any]) -> No
 
     Query parameters are client input (e.g. ``/echo?msg=``) and must not reach
     the trace backend. The ASGI instrumentation only redacts a few
-    signature-style keys, so scrub the whole query instead.
+    signature-style keys, so scrub the whole query instead. Only SDK spans
+    expose their attributes; swapping in a non-SDK provider disables this.
     """
     if not span.is_recording() or not isinstance(span, ReadableSpan):
         return
