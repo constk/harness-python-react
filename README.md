@@ -85,20 +85,7 @@ The scaffold's React page hits `/api/v1/health` on load and renders the version 
 
 The full stack — backend, frontend, Jaeger collector — boots with `docker compose up`. Hitting `/api/v1/health` once produces an OpenTelemetry trace exported via OTLP/gRPC; the span hierarchy is visible at <http://localhost:16686> under the `harness-python-react` service, with `agent_span(...)` attributes attached using only the keys constant-defined at the top of [`src/observability/spans.py`](src/observability/spans.py).
 
-<!--
-Screenshot pending: docs/images/jaeger-trace.png
-
-Capture recipe (run once and commit the PNG to docs/images/):
-  1. docker compose up
-  2. curl http://localhost:8000/api/v1/health
-  3. open http://localhost:16686 -> select service "harness-python-react"
-  4. click the most recent trace
-  5. screenshot the span timeline, save as docs/images/jaeger-trace.png
-
-When the PNG is committed, replace this whole comment with:
-
-    ![Jaeger trace — span timeline for GET /api/v1/health](docs/images/jaeger-trace.png)
--->
+![Jaeger trace — span timeline for GET /api/v1/health](docs/images/jaeger-trace.png)
 
 ## Why a harness
 

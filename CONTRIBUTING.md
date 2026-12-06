@@ -44,28 +44,37 @@ The subject is **lowercase** after the colon. Title Case prose (`Add the thing`)
    - **Screenshots** (UI changes only)
 6. Wait for green CI + a code-owner review before merging.
 
-### Solo-owner merge policy
+### Solo-maintainer merge policy
 
-> **Transitional — only while this repo has a single code owner.** Standard practice is a code-owner review on every PR. The flow below exists because GitHub forbids self-approval, so a single-owner repo cannot satisfy the "1 code-owner review" gate any other way. The exemption is **removed** the moment a second collaborator with merge rights joins.
+GitHub forbids self-approval. Branch protection requires **1 approving review** (`required_approving_review_count: 1`) but **not** a CODEOWNERS-restricted review (`require_code_owner_reviews: false`), so any collaborator with write access can approve.
 
-This repo currently runs with a single code owner (`* @constk` in `CODEOWNERS`). While in this state, the intended merge command is:
+Preferred paths (status checks must still be green):
+
+1. **Four-eyes** — ask a write collaborator to approve, then:
+
+```sh
+gh pr merge <N> --squash --delete-branch   # feat/fix/chore
+gh pr merge <N> --merge --delete-branch    # release: (preserve history)
+```
+
+2. **Solo / unavailable peer** — admin-merge is allowed while `enforce_admins: false`:
 
 ```sh
 gh pr merge <N> --admin --squash --delete-branch
+gh pr merge <N> --admin --merge --delete-branch   # release:
 ```
 
-…for `feat:` / `fix:` / `chore:` PRs, and `--admin --merge` (preserves history) for `release:` PRs. The `enforce_admins: false` line in `.github/branch-protection/{develop,main}.json` is the documented escape hatch — admin merge here is the documented single-owner workaround, not bypass of the gates (every required status check still has to pass).
+Do **not** add `bypass_pull_request_allowances` — that skips the PR requirement itself and is the wrong tool once any second writer exists.
 
 **Agent commit identity.** Squash-merge alone is not enough to keep `cursoragent` off the Contributors panel: GitHub credits `Co-authored-by:` trailers from the squashed commits. Agents must remap author identity via `python .claude/hooks/set_git_identity.py` (driven from `pyproject.toml` authors) before committing — see `docs/DEVELOPMENT.md#agent-commit-identity`.
 
-**When the exemption ends.** As soon as a second collaborator with merge rights is onboarded:
+**When tightening.** Once reviews are reliably available from a second maintainer:
 
-1. Drop the `--admin` flag from the merge command and adopt standard PR review.
-2. Remove this entire subsection.
-3. Update `CODEOWNERS` to add the new collaborator.
-4. Flip `enforce_admins` to `true` in the branch-protection JSON for both branches. Leaving it `false` would keep the admin-bypass door open even after the single-owner workaround is no longer needed — defeats the point of removing the workaround.
+1. Flip `enforce_admins` to `true` in both branch-protection JSON files.
+2. Optionally set `require_code_owner_reviews: true` and expand `CODEOWNERS`.
+3. Remove the admin-merge path from this subsection.
 
-All four changes land in a single PR.
+Land those in a single PR.
 
 ## Line endings (Windows clones)
 
