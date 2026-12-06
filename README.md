@@ -83,7 +83,7 @@ The scaffold's React page hits `/api/v1/health` on load and renders the version 
 
 ### Jaeger trace (`docker compose up` + `/api/v1/health`)
 
-The full stack — backend, frontend, Jaeger collector — boots with `docker compose up`. Hitting `/api/v1/health` once produces an OpenTelemetry trace exported via OTLP/gRPC; the span hierarchy is visible at <http://localhost:16686> under the `harness-python-react` service, with `agent_span(...)` attributes attached using only the keys constant-defined at the top of [`src/observability/spans.py`](src/observability/spans.py).
+The full stack — backend, frontend, Jaeger collector — boots with `docker compose up`. Hitting `/api/v1/health` once produces an OpenTelemetry trace exported via OTLP/gRPC; the trace is visible at <http://localhost:16686> under the `harness-python-react` service. The FastAPI server span `GET /api/v1/health` is the root; the handler runs in a child `agent_span("api.health")` whose only attribute is `code.function.name`, a key taken from the constants at the top of [`src/observability/spans.py`](src/observability/spans.py).
 
 ![Jaeger trace — span timeline for GET /api/v1/health](docs/images/jaeger-trace.png)
 
