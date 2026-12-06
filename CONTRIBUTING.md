@@ -66,7 +66,7 @@ gh pr merge <N> --admin --merge --delete-branch   # release:
 
 Do **not** add `bypass_pull_request_allowances` — that skips the PR requirement itself and is the wrong tool once any second writer exists.
 
-**In practice.** There is no second reviewer yet, so every merge to date has been an admin-merge; merged PRs show no approving review. Most landed on green checks, but the bootstrap PRs predate CI and a few (#45, #50, #58, #86) were merged over red checks.
+**In practice.** There is no second reviewer yet, so every merge to date has been an admin-merge; merged PRs show no approving review. Most landed on green checks, but the bootstrap PRs predate CI a few (#45, #50, #58, #86) were merged over red checks, #136 with a check still pending, and #138 (a bot-opened changelog rollup) ran no CI.
 
 **Agent commit identity.** Agent commits are authored as the maintainer by design, so the maintainer is accountable for what merges; the README's [How this was built](README.md#how-this-was-built) section discloses that agents wrote most of the code. Agents set the identity via `python .claude/hooks/set_git_identity.py` (driven from `pyproject.toml` authors) before committing — see `docs/DEVELOPMENT.md#agent-commit-identity`.
 
