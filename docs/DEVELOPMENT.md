@@ -152,7 +152,15 @@ A second layer runs out-of-band: `.github/workflows/pin-freshness-audit.yml` (we
 
 ### Version-bump policy
 
-Audited by the `Version bump check` CI job (`.github/scripts/check_version_bump.py`). Every PR bumps `[project] version` in `pyproject.toml` AND the matching `[[package]]` block in `uv.lock`. The bump direction follows commitizen's `bump_map` in `pyproject.toml` — `feat:` is MINOR, everything else is PATCH. `release:` PRs are exempt because the dev version IS the release version.
+Audited by the `Version bump check` CI job (`.github/scripts/check_version_bump.py`). The version moves **once per release cycle**, not once per PR: `[project] version` in `pyproject.toml` (and the matching `[[package]]` block in `uv.lock`) must be strictly ahead of the newest `vX.Y.Z` tag whenever a PR changes what ships. Usually the post-release rollup PR does that bump, and every later PR in the cycle passes without touching the version.
+
+A PR changes what ships — and so needs the version ahead of the last release — when any of these hold:
+
+- its title type is `feat:`, `fix:` or `refactor:`;
+- it touches `src/`, `frontend/src/`, `Dockerfile`, `uv.lock`, or `frontend/package*.json`;
+- it changes the `[project]` table of `pyproject.toml` (dependencies, `requires-python`, …) other than `version`.
+
+`docs:`, `chore:`, `ci:` and `test:` PRs that touch none of those pass without a bump. Exempt outright: `release:` PRs (the dev version IS the release version) and Dependabot PRs (Dependabot cannot hand-edit `pyproject.toml` + `uv.lock`). When a bump is needed, direction follows commitizen's `bump_map` in `pyproject.toml` — `feat:` is MINOR, `fix:`/`refactor:` PATCH; the gate checks only that the version is ahead, not by how much. With no release tag in the checkout, the gate falls back to "differs from the base branch".
 
 The `uv.lock` self-version is hand-edited (one line); avoid `uv lock` mid-PR because it would re-resolve transitive deps and pull in unintended upgrades. The `Version bump check` gate enforces both halves.
 

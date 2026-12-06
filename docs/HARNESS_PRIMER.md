@@ -166,7 +166,7 @@ Every push and every PR triggers GitHub Actions. **21 required contexts** must p
 | `Lint PR title` | Conventional-commit prefix + lowercase-or-initialism subject. |
 | `Commit-type sync` | Asserts commitizen schema and `pr-title.yml` agree on both the type allowlist and the subject-case constraint. |
 | `Branch-protection contexts sync` | Asserts every workflow job is listed in `.github/branch-protection/{develop,main}.json` (or in the script's `EXEMPT_WORKFLOWS` map). |
-| `Version bump check` | `pyproject.toml` `[project].version` differs from base; `uv.lock` self-version matches. `release:` PRs exempt. |
+| `Version bump check` | When a PR changes what ships (`feat`/`fix`/`refactor`, or runtime paths), `pyproject.toml` `[project].version` is ahead of the newest `vX.Y.Z` tag — one bump per release cycle. `uv.lock` self-version always matches. `release:` and Dependabot PRs exempt. |
 | `Tests required` | `feat:`/`fix:` PRs that touch `src/` must touch `tests/`. Other prefixes get a warn-only. |
 | `File length` | `*.py` files in `src/`, `tests/`, `eval/`, `.github/scripts/` capped at 300 lines. Function caps via ruff `PLR0915`/`PLR0912` (50 stmts / 12 branches). |
 | `src/ README audit` | Every `src/` package with code has a README ≥ 200 bytes containing `## Key interfaces` (or `## Public surface`). |
@@ -320,7 +320,7 @@ The error names the offending module, line, and contract — no guessing.
 | CI `Type Check` failed | mypy strict caught an untyped function or unsafe coercion. | The error names file + line. Add the missing annotation. |
 | CI `Architecture (import-linter)` failed | An import crossed a layer boundary. | Read the chain. Move the code or delete the import. |
 | CI `Lint PR title` failed | Title doesn't start with one of the 7 prefixes, or starts with Title Case. | Edit the PR title. Lowercase verb after the colon, or all-caps initialism. |
-| CI `Version bump check` failed | `pyproject.toml` `[project].version` is unchanged from the base branch. | Bump pyproject.toml + the matching `[[package]]` block in `uv.lock`. |
+| CI `Version bump check` failed | The PR changes what ships but `pyproject.toml` `[project].version` is not ahead of the latest release tag (or `uv.lock` disagrees). | Bump pyproject.toml + the matching `[[package]]` block in `uv.lock` — once per release cycle. |
 | CI `Tests required` failed | `feat:`/`fix:` PR touched `src/` without touching `tests/`. | Add a test. If genuinely test-exempt, use `chore:` / `refactor:` instead. |
 | CI `File length` failed | A `.py` file > 300 lines or a function > 50 stmts / 12 branches. | Split. There is no `# noqa` exemption. |
 | CI `src/ README audit` failed | A package missing README, < 200 bytes, or missing `## Key interfaces`. | Add or extend the README. |
