@@ -1,41 +1,26 @@
-"""Tests for `.github/scripts/check_version_bump.py`.
+"""Tests for `.github/scripts/check_version_bump.py` — parsers and bump policy.
 
-Covers the parsing helpers and end-to-end `main()` behaviour by stubbing
-the `git show` subprocess call and the GitHub Actions event payload.
+`main()` runs end-to-end with git and the GitHub event payload stubbed.
+Error and exit-code paths live in `test_check_version_bump_errors.py`; the
+pure rules in `test_version_bump_policy.py`.
 """
 
 from __future__ import annotations
 
-import importlib.util
-import json
-import os
-import sys
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
+from tests._version_bump_support import (
+    cvb,
+    pyproject_text,
+    set_event_payload,
+    stub_git,
+    write_repo,
+)
+
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT_PATH = REPO_ROOT / ".github" / "scripts" / "check_version_bump.py"
-
-
-def _load_script() -> Any:
-    """Load the check_version_bump module by file path (it lives outside src/)."""
-    spec = importlib.util.spec_from_file_location("check_version_bump", SCRIPT_PATH)
-    if spec is None or spec.loader is None:
-        msg = f"Could not load script at {SCRIPT_PATH}"
-        raise RuntimeError(msg)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-cvb = _load_script()
-
+    from pathlib import Path
 
 # ---------- pyproject_version ----------
 
@@ -72,170 +57,174 @@ def test_uv_lock_self_version_missing_raises() -> None:
         cvb.uv_lock_self_version('[[package]]\nname = "fastapi"\nversion = "0.100"\n')
 
 
-# ---------- is_release_pr ----------
-
-
-@pytest.mark.parametrize(
-    "title,expected",
-    [
-        ("release: v1.6.5 — harness rollout", True),
-        ("Release: v1.6.5", True),  # leading-cap accepted
-        ("RELEASE: yes", True),
-        ("  release: leading-spaces", True),
-        ("feat: add a thing", False),
-        ("fix: something", False),
-        ("chore: release notes update", False),  # 'release' substring, wrong prefix
-        ("", False),
-        (None, False),
-    ],
-)
-def test_is_release_pr(title: str | None, expected: bool) -> None:
-    assert cvb.is_release_pr(title) is expected
-
-
 # ---------- main() end-to-end ----------
 
 
 @pytest.fixture
-def fake_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """Set up a fake repo root with pyproject.toml + uv.lock and chdir into it."""
-    (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "harness-python-react"\nversion = "1.6.6"\n',
-        encoding="utf-8",
-    )
-    (tmp_path / "uv.lock").write_text(
-        '[[package]]\nname = "harness-python-react"\nversion = "1.6.6"\n'
-        'source = { editable = "." }\n',
-        encoding="utf-8",
-    )
-    monkeypatch.chdir(tmp_path)
-    yield tmp_path
+def fake_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    return write_repo(tmp_path, monkeypatch)
 
 
-def _set_event_payload(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, title: str
-) -> None:
-    event_file = tmp_path / "event.json"
-    event_file.write_text(
-        json.dumps({"pull_request": {"title": title}}), encoding="utf-8"
-    )
-    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_file))
-
-
-def _stub_git_show(monkeypatch: pytest.MonkeyPatch, base_pyproject: str) -> None:
-    def fake(path: Path, base_ref: str) -> str:
-        assert str(path) == "pyproject.toml"
-        assert base_ref == "develop"
-        return base_pyproject
-
-    monkeypatch.setattr(cvb, "git_show_at_base", fake)
-
-
-def test_main_bumped_pass(
-    fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    ("title", "author", "base", "files", "tags", "rc", "expected"),
+    [
+        pytest.param(
+            "fix: add thing",
+            "constk",
+            "1.6.5",
+            ["src/a.py"],
+            ["v1.6.5"],
+            0,
+            "1.6.6 is ahead of release v1.6.5",
+            id="ahead-of-release",
+        ),
+        pytest.param(
+            "feat: add thing",
+            "constk",
+            "1.6.6",
+            ["src/a.py"],
+            ["v1.6.5"],
+            1,
+            "this PR needs a MINOR bump",
+            id="feat-needs-minor",
+        ),
+        pytest.param(
+            "feat: add thing",
+            "constk",
+            "1.6.6",
+            ["src/a.py"],
+            ["v1.5.9"],
+            0,
+            "1.6.6 is ahead of release v1.5.9",
+            id="feat-minor-ahead",
+        ),
+        pytest.param(
+            # develop already bumped to 1.6.6 earlier this cycle.
+            "fix: another thing",
+            "constk",
+            "1.6.6",
+            ["src/a.py"],
+            ["v1.6.5"],
+            0,
+            "ahead of release",
+            id="second-pr-in-cycle",
+        ),
+        pytest.param(
+            "feat: forgot to bump",
+            "constk",
+            "1.6.6",
+            ["src/a.py"],
+            ["v1.6.6"],
+            1,
+            "::error::pyproject version 1.6.6 is not ahead of the latest release",
+            id="not-ahead",
+        ),
+        pytest.param(
+            "chore: sneak a src edit",
+            "constk",
+            "1.6.6",
+            ["src/api/x.py"],
+            ["v1.6.6"],
+            1,
+            "touches runtime paths: src/api/x.py",
+            id="runtime-path",
+        ),
+        pytest.param(
+            "docs: fix readme",
+            "constk",
+            "1.6.6",
+            ["README.md"],
+            ["v1.6.6"],
+            0,
+            "Version bump not required",
+            id="docs-only",
+        ),
+        pytest.param(
+            "chore(deps): bump actions/x",
+            "dependabot[bot]",
+            "1.6.6",
+            [".github/workflows/ci.yml"],
+            ["v1.6.6"],
+            0,
+            "Dependabot PR",
+            id="dependabot-exempt",
+        ),
+        pytest.param(
+            "feat: first feature",
+            "constk",
+            "1.6.5",
+            ["src/a.py"],
+            [],
+            0,
+            "Version bumped: 1.6.5 -> 1.6.6",
+            id="no-tags-bumped",
+        ),
+        pytest.param(
+            "feat: first feature",
+            "constk",
+            "1.6.6",
+            ["src/a.py"],
+            [],
+            1,
+            "unchanged from develop",
+            id="no-tags-unchanged",
+        ),
+    ],
+)
+def test_main_bump_policy(
+    fake_repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    title: str,
+    author: str,
+    base: str,
+    files: list[str],
+    tags: list[str],
+    rc: int,
+    expected: str,
 ) -> None:
     monkeypatch.setenv("GITHUB_BASE_REF", "develop")
-    _set_event_payload(monkeypatch, fake_repo, "feat: add thing")
-    _stub_git_show(
-        monkeypatch, '[project]\nname = "harness-python-react"\nversion = "1.6.5"\n'
-    )
+    set_event_payload(monkeypatch, fake_repo, title, author=author)
+    stub_git(monkeypatch, pyproject_text(base), files=files, tags=tags)
 
-    assert cvb.main() == 0
-    out = capsys.readouterr().out
-    assert "Version bumped: 1.6.5 -> 1.6.6" in out
+    assert cvb.main() == rc
+    assert expected in capsys.readouterr().out
 
 
-def test_main_unchanged_fails(
+def test_main_dependency_change_without_bump_fails(
     fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    (fake_repo / "pyproject.toml").write_text(
+        pyproject_text("1.6.6", 'dependencies = ["fastapi", "httpx"]\n'),
+        encoding="utf-8",
+    )
     monkeypatch.setenv("GITHUB_BASE_REF", "develop")
-    _set_event_payload(monkeypatch, fake_repo, "feat: forgot to bump")
-    _stub_git_show(
-        monkeypatch, '[project]\nname = "harness-python-react"\nversion = "1.6.6"\n'
+    set_event_payload(monkeypatch, fake_repo, "chore: add httpx")
+    stub_git(
+        monkeypatch,
+        pyproject_text("1.6.6", 'dependencies = ["fastapi"]\n'),
+        files=["pyproject.toml"],
+        tags=["v1.6.6"],
     )
 
     assert cvb.main() == 1
-    err_out = capsys.readouterr().out
-    assert "::error::" in err_out
-    assert "unchanged from develop" in err_out
+    assert "[project] table" in capsys.readouterr().out
 
 
-def test_main_release_prefix_exempt(
+def test_main_dependabot_with_stale_lock_still_fails(
     fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GITHUB_BASE_REF", "main")
-    _set_event_payload(monkeypatch, fake_repo, "release: v1.6.6 — harness")
-    # Even though pyproject == base, release: PRs short-circuit before we
-    # inspect git history.
-    _stub_git_show(
-        monkeypatch, '[project]\nname = "harness-python-react"\nversion = "1.6.6"\n'
-    )
-
-    assert cvb.main() == 0
-    assert "release: PR" in capsys.readouterr().out
-
-
-def test_main_uv_lock_mismatch_fails(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "harness-python-react"\nversion = "1.6.6"\n',
+    (fake_repo / "uv.lock").write_text(
+        '[[package]]\nname = "harness-python-react"\nversion = "1.6.5"\n',
         encoding="utf-8",
     )
-    (tmp_path / "uv.lock").write_text(
-        '[[package]]\nname = "harness-python-react"\nversion = "1.6.5"\n'  # stale!
-        'source = { editable = "." }\n',
-        encoding="utf-8",
-    )
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("GITHUB_BASE_REF", "develop")
-    _set_event_payload(monkeypatch, tmp_path, "feat: stale lock")
-    _stub_git_show(
-        monkeypatch, '[project]\nname = "harness-python-react"\nversion = "1.6.5"\n'
+    set_event_payload(
+        monkeypatch, fake_repo, "chore(deps): bump x", author="dependabot[bot]"
+    )
+    stub_git(
+        monkeypatch, pyproject_text("1.6.6"), files=[".github/a.yml"], tags=["v1.6.6"]
     )
 
     assert cvb.main() == 1
-    err = capsys.readouterr().out
-    assert "self-version disagree" in err
-
-
-def test_main_no_base_ref_skips(
-    fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    # Outside a PR run there is no GITHUB_BASE_REF; the gate degrades green.
-    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
-    monkeypatch.delenv("GITHUB_EVENT_PATH", raising=False)
-    assert cvb.main() == 0
-    assert "skipping" in capsys.readouterr().out
-
-
-def test_main_parse_error_exits_2(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "harness-python-react"\n# version missing\n',
-        encoding="utf-8",
-    )
-    (tmp_path / "uv.lock").write_text(
-        '[[package]]\nname = "harness-python-react"\nversion = "1.6.6"\n',
-        encoding="utf-8",
-    )
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GITHUB_BASE_REF", "develop")
-    _set_event_payload(monkeypatch, tmp_path, "feat: x")
-    _stub_git_show(
-        monkeypatch, '[project]\nname = "harness-python-react"\nversion = "1.6.5"\n'
-    )
-
-    assert cvb.main() == 2
-    assert "::error::" in capsys.readouterr().out
-
-
-# Ensure the loader didn't accidentally leave os.environ polluted.
-def test_environ_unaffected_by_loader() -> None:
-    # Sanity: nothing the script does at import time touches os.environ.
-    assert "CHECK_VERSION_BUMP_LOADED" not in os.environ
+    assert "self-version disagree" in capsys.readouterr().out

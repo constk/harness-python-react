@@ -1,28 +1,47 @@
 #!/usr/bin/env python3
-"""Verify pyproject version was bumped on this PR.
+"""Verify the project version is ahead of the last release when it must be.
 
-Per `docs/DEVELOPMENT.md`: every non-`release:` PR bumps `[project] version`
-in `pyproject.toml`. `release:` PRs are exempt — the dev version IS the
-release version. The gate does not enforce semver direction (feat → MINOR
-vs fix → PATCH); it only enforces that *some* bump happened, since
-direction is conventionally documented but mechanically ambiguous.
+Per `docs/DEVELOPMENT.md`, the version moves once per release cycle, not
+once per PR. A PR *requires* a bump only when it changes what ships:
 
-Sibling check: `uv.lock`'s `[[package]] name = "harness-python-react"`
-block must show the same version. Hand-edit the lockfile to avoid silent
-transitive-dep upgrades that `uv lock` would pull in.
+- its title type is `feat`, `fix`, or `refactor`; or
+- it touches runtime paths (`src/`, `frontend/src/`, `frontend/public/`,
+  any `Dockerfile*`, `uv.lock`, `frontend/package*.json`,
+  `frontend/index.html`, `frontend/vite.config.ts`); or
+- it changes the `[project]` table of `pyproject.toml` (other than
+  `version`) — dependencies, `requires-python`, entry points.
 
-Usage (CI, on pull_request events):
+"Bumped" means `[project] version` is strictly greater than the newest
+`vX.Y.Z` release tag (MAJOR.MINOR greater for a `feat` PR). Once one PR in
+a cycle has bumped (usually the post-release rollup), later PRs in the same
+cycle pass without bumping again. Without a release tag, the comparison
+falls back to the base branch.
+
+Exempt from the bump requirement: `release:` PRs (the dev version IS the
+release version, but it must still be ahead of the newest tag) and
+Dependabot PRs that only touch `.github/` (Dependabot cannot hand-edit
+`pyproject.toml` + `uv.lock`).
+
+Always enforced, exempt or not: `uv.lock`'s `[[package]] name =
+"harness-python-react"` block shows the same version as `pyproject.toml`.
+Hand-edit the lockfile to avoid silent transitive-dep upgrades that
+`uv lock` would pull in.
+
+Usage (CI, on pull_request events; needs full history + tags):
 
     python .github/scripts/check_version_bump.py
 
 Required env (set by GitHub Actions on `pull_request`):
 
 - `GITHUB_BASE_REF`   — base branch name (e.g. "develop")
-- `GITHUB_EVENT_PATH` — path to event JSON (used to read PR title)
+- `GITHUB_EVENT_PATH` — path to event JSON (PR title + author)
+
+The decision rules live in the sibling `version_bump_policy.py`; this
+script does the git and file I/O around them.
 
 Exit codes:
-  0 — version bumped (or `release:` PR, exempt)
-  1 — version not bumped, or pyproject + uv.lock disagree
+  0 — bump not required, or version ahead of the last release
+  1 — bump required but missing, or pyproject + uv.lock disagree
   2 — script-level error (missing env, parse failure)
 """
 
@@ -35,6 +54,16 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+
+from version_bump_policy import (
+    bump_requirement,
+    commit_type,
+    is_release_pr,
+    latest_release,
+    parse_semver,
+    project_table_changed,
+    version_is_ahead,
+)
 
 PYPROJECT = Path("pyproject.toml")
 UV_LOCK = Path("uv.lock")
@@ -99,8 +128,45 @@ def git_show_at_base(path: Path, base_ref: str) -> str:
         raise RuntimeError(msg) from e
 
 
-def pr_title_from_event() -> str | None:
-    """Read the PR title from the GitHub Actions event payload, if present."""
+def changed_files(base_ref: str) -> list[str]:
+    """Return paths changed between `origin/<base_ref>` and HEAD."""
+    try:
+        out = subprocess.check_output(  # noqa: S603 - args are CI-trusted
+            [  # noqa: S607 - git on PATH
+                "git",
+                "diff",
+                "--name-only",
+                "--no-renames",  # list both sides, or a move out of src/ hides
+                "-z",  # unquoted paths: core.quotePath would hide non-ASCII
+                f"origin/{base_ref}...HEAD",
+            ],
+            text=True,
+            stderr=subprocess.PIPE,
+        )
+    except subprocess.CalledProcessError as e:
+        msg = (
+            f"git diff origin/{base_ref}...HEAD failed: "
+            f"{e.stderr.strip() or e.returncode}"
+        )
+        raise RuntimeError(msg) from e
+    return [name for name in out.split("\0") if name]
+
+
+def release_tags() -> list[str]:
+    """Return every tag name in the checkout (needs `fetch-depth: 0`)."""
+    try:
+        out = subprocess.check_output(
+            ["git", "tag", "--list", "v*"],  # noqa: S607 - git on PATH
+            text=True,
+            stderr=subprocess.PIPE,
+        )
+    except subprocess.CalledProcessError as e:
+        msg = f"git tag --list failed: {e.stderr.strip() or e.returncode}"
+        raise RuntimeError(msg) from e
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
+def _event_pull_request() -> dict[str, object] | None:
     event_path = os.environ.get("GITHUB_EVENT_PATH")
     if not event_path:
         return None
@@ -108,18 +174,23 @@ def pr_title_from_event() -> str | None:
         data = json.loads(Path(event_path).read_text(encoding="utf-8"))
     except EVENT_READ_ERRORS:
         return None
-    pr = data.get("pull_request")
-    if not isinstance(pr, dict):
-        return None
-    title = pr.get("title")
+    pr = data.get("pull_request") if isinstance(data, dict) else None
+    return pr if isinstance(pr, dict) else None
+
+
+def pr_title_from_event() -> str | None:
+    """Read the PR title from the GitHub Actions event payload, if present."""
+    pr = _event_pull_request()
+    title = pr.get("title") if pr else None
     return title if isinstance(title, str) else None
 
 
-def is_release_pr(title: str | None) -> bool:
-    """A `release:` PR is exempt from the bump requirement."""
-    if not title:
-        return False
-    return title.lstrip().lower().startswith("release:")
+def pr_author_from_event() -> str | None:
+    """Read the PR author login from the GitHub Actions event payload."""
+    pr = _event_pull_request()
+    user = pr.get("user") if pr else None
+    login = user.get("login") if isinstance(user, dict) else None
+    return login if isinstance(login, str) else None
 
 
 def main() -> int:
@@ -129,34 +200,63 @@ def main() -> int:
         return 0
 
     title = pr_title_from_event()
-    if is_release_pr(title):
-        print(f"release: PR — version bump not required ({title!r})")
-        return 0
+    author = pr_author_from_event()
 
     try:
-        head_pp = pyproject_version(PYPROJECT.read_text(encoding="utf-8"))
+        head_text = PYPROJECT.read_text(encoding="utf-8")
+        head_pp = pyproject_version(head_text)
         head_lock = uv_lock_self_version(UV_LOCK.read_text(encoding="utf-8"))
-        base_pp = pyproject_version(git_show_at_base(PYPROJECT, base_ref))
-    except (OSError, ValueError, RuntimeError) as e:
+    except (OSError, ValueError) as e:
         print(f"::error::{e}")
         return 2
 
-    print(f"Base ({base_ref}) pyproject version: {base_pp}")
-    print(f"HEAD pyproject version:               {head_pp}")
-    print(f"HEAD uv.lock self-version:            {head_lock}")
+    head_v = parse_semver(head_pp)
+    if head_v is None:
+        print(
+            f"::error::pyproject version {head_pp!r} is not plain X.Y.Z; the "
+            "gate can't compare it against release tags."
+        )
+        return 2
 
+    print(f"HEAD pyproject version:    {head_pp}")
+    print(f"HEAD uv.lock self-version: {head_lock}")
     failed = False
 
-    if head_pp == base_pp:
-        print(
-            f"::error::pyproject version unchanged from {base_ref} "
-            f"({head_pp}). Per docs/DEVELOPMENT.md every non-release: PR "
-            "bumps the version (PATCH for fix/refactor/test/docs/chore; "
-            "MINOR for feat). Hand-edit the self-version line in uv.lock too."
-        )
-        failed = True
+    if is_release_pr(title):
+        print(f"release: PR — version bump not required ({title!r})")
+        try:
+            last = latest_release(release_tags())
+        except RuntimeError as e:
+            print(f"::error::{e}")
+            return 2
+        if last is not None and not head_v > last:
+            print(
+                f"::error::release: PR version {head_pp} is not ahead of the "
+                f"latest release v{'.'.join(map(str, last))}; the tag exists."
+            )
+            failed = True
     else:
-        print(f"Version bumped: {base_pp} -> {head_pp} OK")
+        try:
+            base_text = git_show_at_base(PYPROJECT, base_ref)
+            base_pp = pyproject_version(base_text)
+            required, reason = bump_requirement(
+                title,
+                author,
+                changed_files(base_ref),
+                project_changed=project_table_changed(base_text, head_text),
+            )
+            last = latest_release(release_tags())
+        except (ValueError, RuntimeError) as e:
+            print(f"::error::{e}")
+            return 2
+
+        if not required:
+            print(f"Version bump not required: {reason}.")
+        else:
+            print(f"Version bump required: {reason}.")
+            failed = not version_is_ahead(
+                head_pp, base_pp, base_ref, last, minor=commit_type(title) == "feat"
+            )
 
     if head_pp != head_lock:
         print(

@@ -152,7 +152,17 @@ A second layer runs out-of-band: `.github/workflows/pin-freshness-audit.yml` (we
 
 ### Version-bump policy
 
-Audited by the `Version bump check` CI job (`.github/scripts/check_version_bump.py`). Every PR bumps `[project] version` in `pyproject.toml` AND the matching `[[package]]` block in `uv.lock`. The bump direction follows commitizen's `bump_map` in `pyproject.toml` — `feat:` is MINOR, everything else is PATCH. `release:` PRs are exempt because the dev version IS the release version.
+Audited by the `Version bump check` CI job (`.github/scripts/check_version_bump.py`). The version moves **once per release cycle**, not once per PR: `[project] version` in `pyproject.toml` (and the matching `[[package]]` block in `uv.lock`) must be strictly ahead of the newest `vX.Y.Z` tag whenever a PR changes what ships. Usually the post-release rollup PR does that bump, and every later PR in the cycle passes without touching the version.
+
+A PR changes what ships — and so needs the version ahead of the last release — when any of these hold:
+
+- its title type is `feat:`, `fix:` or `refactor:`;
+- it touches `src/`, `frontend/src/`, `frontend/public/`, any `Dockerfile*`, `uv.lock`, `frontend/package*.json`, `frontend/index.html` or `frontend/vite.config.ts`;
+- it changes the `[project]` table of `pyproject.toml` (dependencies, `requires-python`, …) other than `version`.
+
+`docs:`, `chore:` and `test:` PRs that touch none of those pass without a bump. Dependabot PRs are exempt while every file they change is under `.github/` (Dependabot cannot hand-edit `pyproject.toml` + `uv.lock`); a human commit that adds runtime changes to a Dependabot branch puts it back under the normal rules.
+
+Direction follows commitizen's `bump_map` in `pyproject.toml`: a `feat:` PR needs MAJOR.MINOR ahead of the last release (so a cycle that only bumped PATCH must bump MINOR before a feature lands); `fix:`/`refactor:` and path-triggered bumps need any increase. `release:` PRs skip the requirement (the dev version IS the release version) but must still be ahead of the newest tag, so a cycle with nothing to ship can't re-release an existing tag. The head version must be plain `X.Y.Z` (no pre-release or post-release suffix) or the gate errors. With no release tag in the checkout, it falls back to "differs from the base branch".
 
 The `uv.lock` self-version is hand-edited (one line); avoid `uv lock` mid-PR because it would re-resolve transitive deps and pull in unintended upgrades. The `Version bump check` gate enforces both halves.
 

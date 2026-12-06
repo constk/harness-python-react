@@ -108,14 +108,15 @@ jobs:
   version-bump:
     name: Version bump check
     runs-on: ubuntu-latest
-    # Every non-`release:` PR bumps [project] version in pyproject.toml AND
-    # the matching [[package]] block in uv.lock. Closes the bump-miss class
-    # that the 75 % coverage gate cannot detect on its own.
+    # PRs that change what ships must carry a [project] version ahead of the
+    # newest vX.Y.Z tag (one bump per release cycle), and uv.lock's
+    # self-version must always match. Dependabot PRs touching only .github/
+    # are exempt; release: PRs need only be ahead of the newest tag.
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          fetch-depth: 0  # full history so `git show origin/<base>:` resolves
+          fetch-depth: 0  # history + tags for `git show origin/<base>:` / `git tag`
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
           python-version: "3.14"
