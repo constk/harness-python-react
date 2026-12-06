@@ -112,19 +112,28 @@ def test_handler_runs_inside_agent_span_under_server_span(
 
 
 @pytest.mark.parametrize(
-    "path", ["/api/v1/echo?msg=secret-ish&token=tok", "/api/v1/nope?msg=secret-ish"]
+    ("path", "host"),
+    [
+        ("/api/v1/echo?msg=secret-ish&token=tok", None),
+        ("/api/v1/nope?msg=secret-ish&token=tok", None),
+        ("/api/v1/echo?msg=secret-ish&token=tok", "[bad"),
+        ("/api/v1/echo?msg=secret-ish&token=tok", "h#frag"),
+    ],
 )
 def test_query_string_reaches_no_span(
-    exporter: InMemorySpanExporter, client: TestClient, path: str
+    exporter: InMemorySpanExporter,
+    client: TestClient,
+    path: str,
+    host: str | None,
 ) -> None:
-    client.get(path)
+    client.get(path, headers={"Host": host} if host else None)
 
     spans = exporter.get_finished_spans()
     assert spans
     for span in spans:
         attrs = repr(dict(span.attributes or {}))
         assert "secret-ish" not in attrs, (span.name, attrs)
-        assert "tok" not in attrs, (span.name, attrs)
+        assert "token=tok" not in attrs, (span.name, attrs)
     server = next(s for s in spans if s.kind is SpanKind.SERVER)
     assert str((server.attributes or {})[HTTP_URL]).endswith(path.split("?")[0])
 

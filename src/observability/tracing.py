@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlsplit, urlunsplit
 
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
@@ -82,7 +81,9 @@ def strip_query_from_server_span(span: trace.Span, _scope: dict[str, Any]) -> No
     for key in (HTTP_URL, URL_FULL):
         value = attributes.get(key)
         if isinstance(value, str):
-            span.set_attribute(key, urlunsplit(urlsplit(value)._replace(query="")))
+            # Cut at "?" rather than parse: the host comes from the client's
+            # Host header, and values like "[bad" or "h#frag" defeat urlsplit.
+            span.set_attribute(key, value.partition("?")[0])
     if URL_QUERY in attributes:
         span.set_attribute(URL_QUERY, "")
 
