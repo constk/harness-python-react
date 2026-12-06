@@ -40,7 +40,7 @@ The pre-push gate is `just check` (= ruff + mypy + import-linter + pytest). For 
 
 ### `just check` — local pre-push gate
 
-Output as of v0.3.7-dev on `develop`, 2026-12-07 (dated snapshot; numbers grow as the repo does):
+Output as of v0.3.7-dev, 2026-12-07 AEDT (dated snapshot; numbers grow as the repo does):
 
 ```text
 $ uv run --frozen ruff check .
@@ -62,14 +62,14 @@ src.models depends on nothing in src/ KEPT
 Contracts: 2 kept, 0 broken.
 
 $ uv run --frozen pytest tests/ --cov=src --cov-report=term
-288 passed in 0.46s
+======================== 288 passed, 1 warning in 0.42s ========================
 TOTAL                             221      3    99%
 Required test coverage of 75.0% reached. Total coverage: 98.64%
 ```
 
 ### CI on a sample PR
 
-A sample PR from when `ci.yml` had ten jobs (eight backend + two frontend), all green. The required set has since grown to 21 checks; the CI badge above shows the live state.
+A sample PR from when `ci.yml` had ten jobs (eight backend + two frontend), all green — screenshot from 2026-04, kept for the layout. The required set has since grown to 21 checks; the CI badge above shows the live state.
 
 ![CI status](docs/images/ci-green.png)
 
@@ -97,7 +97,7 @@ The differentiator isn't the scaffold — it's that every layer of the pipeline 
 
 **So what.** `develop` requires **21** status checks (contexts in [`.github/branch-protection/develop.json`](.github/branch-protection/develop.json)). A planted-defects pass caught **5/5** deliberate mistakes (architecture, mypy, StrictModel unit test, ruff check, ruff format) — see [`DEMO.md`](DEMO.md). The weekly scheduled [`security.yml`](https://github.com/constk/harness-python-react/actions/workflows/security.yml?query=event%3Aschedule) re-scan showed why it exists: from 2026-06-22 to 2026-10-19 it failed **18** weeks in a row on `main` with the same three jobs red (`Python deps (pip-audit)`, `Frontend deps (npm audit)`, `Container image scan (trivy)`), keeping stale dependencies visible until [#126](https://github.com/constk/harness-python-react/pull/126) bumped them on 2026-12-04. The Security badge above shows the live state.
 
-**Maintainers.** [`@constk`](https://github.com/constk) is the only maintainer. With no second reviewer available, PRs are admin-merged once every required check is green — the standing solo path in [`CONTRIBUTING.md`](CONTRIBUTING.md#solo-maintainer-merge-policy) (`enforce_admins: false`). Every merge so far has gone that way, so merged PRs show no approving review; four-eyes review applies once a second write collaborator joins. Collaborators are welcome via issue or PR.
+**Maintainers.** [`@constk`](https://github.com/constk) is the only maintainer. With no second reviewer available, PRs are admin-merged — the standing solo path in [`CONTRIBUTING.md`](CONTRIBUTING.md#solo-maintainer-merge-policy) (`enforce_admins: false`). Every merge so far has been an admin-merge with no approving review. Most landed on green checks; the early bootstrap PRs (#29–#41, #44) predate CI, and a few (#45, #50, #58, #86) were merged over red checks. Four-eyes review applies once a second write collaborator joins. Collaborators are welcome via issue or PR.
 
 **Reflections:** [`LEARNING.md`](LEARNING.md) — what surprised me building the harness, which gate pays rent, and what a v2 would change.
 
@@ -119,9 +119,9 @@ Most of the code and docs here were written by LLM coding agents — Cursor Clou
 
 Provenance is visible, not hidden:
 
-- **Branches.** Agent work lands through ordinary PRs on `<type>/<issue>-<title>` branches like any other change, with `Closes #<issue>` and the same required checks. Earlier agent PRs used `cursor/*` branch names; those remain visible in the PR history.
+- **Branches.** Agent work lands through ordinary PRs on `<type>/<issue>-<title>` branches like any other change, with `Closes #<issue>` and the same required checks. Agent PRs used `cursor/*` branch names until 2026-12-06; those remain visible in the PR history.
 - **Commit author.** Commits are authored as the maintainer by design: [`.claude/hooks/set_git_identity.py`](.claude/hooks/set_git_identity.py) (Claude Code `SessionStart`) and [`.cursor/rules/git-commit-identity.mdc`](.cursor/rules/git-commit-identity.mdc) set repo-local git identity from `[project].authors`. The maintainer is accountable for everything merged; this section is the disclosure that agents wrote most of it.
-- **Reviews.** The agent review fleet (code-reviewer, test-runner, security-auditor) runs on each PR, but the agent token cannot post formal GitHub reviews, so its verdicts don't appear as approvals — see **Maintainers** above.
+- **Reviews.** An agent review fleet (code reviewer, test runner, security auditor) that the maintainer runs before merge — external tooling, not part of this repo or its CI — reviews PRs. Its token cannot post formal GitHub reviews, so its verdicts appear in PR descriptions rather than as approvals — see **Maintainers** above.
 
 ## Documentation
 
