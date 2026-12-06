@@ -1,11 +1,15 @@
 # Dependabot — keep third-party GitHub Actions pins moving.
 # Action *shape* is still enforced by check_action_pins.py; *freshness* by
 # pin-freshness-audit.yml. Dependabot opens the bump PRs this policy describes,
-# grouped into one PR per week. The Version bump check exempts Dependabot.
+# grouped into one PR per week against develop (changes reach main via the
+# release PR). The Version bump check exempts Dependabot.
+# Dependabot reads this file from the default branch (main), so edits here
+# take effect only after they ship in a release.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday
