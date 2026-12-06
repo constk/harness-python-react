@@ -7,15 +7,21 @@ import logging
 from io import StringIO
 from typing import TYPE_CHECKING
 
+from opentelemetry import trace
+
 from src.observability.logging import _JSONFormatter, setup_logging
 from src.observability.spans import (
     GENAI_CONVERSATION_ID,
     GENAI_OPERATION_NAME,
     GENAI_REQUEST_MODEL,
     GENAI_TOOL_NAME,
+    HTTP_URL,
+    URL_FULL,
+    URL_QUERY,
     agent_span,
     set_span_attributes,
 )
+from src.observability.tracing import strip_query_from_server_span
 
 if TYPE_CHECKING:
     import pytest
@@ -105,3 +111,26 @@ def test_setup_logging_attaches_json_handler(
     parsed = json.loads(line)
     assert parsed["message"] == "ping"
     assert parsed["level"] == "INFO"
+
+
+def test_strip_query_scrubs_new_and_old_url_semconv(
+    exporter: InMemorySpanExporter,
+) -> None:
+    with agent_span(
+        "server",
+        attributes={
+            HTTP_URL: "http://h/api/v1/echo?msg=x",
+            URL_FULL: "http://h/api/v1/echo?msg=x",
+            URL_QUERY: "msg=x",
+        },
+    ) as span:
+        strip_query_from_server_span(span, {})
+
+    attrs = dict(exporter.get_finished_spans()[0].attributes or {})
+    assert attrs[HTTP_URL] == "http://h/api/v1/echo"
+    assert attrs[URL_FULL] == "http://h/api/v1/echo"
+    assert attrs[URL_QUERY] == ""
+
+
+def test_strip_query_ignores_non_recording_span() -> None:
+    strip_query_from_server_span(trace.INVALID_SPAN, {})

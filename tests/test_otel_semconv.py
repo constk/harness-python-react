@@ -40,6 +40,9 @@ from src.observability.spans import (
     GENAI_TOOL_NAME,
     GENAI_USAGE_INPUT_TOKENS,
     GENAI_USAGE_OUTPUT_TOKENS,
+    HTTP_URL,
+    URL_FULL,
+    URL_QUERY,
     agent_span,
 )
 
@@ -63,6 +66,9 @@ SEMCONV_KEYS: frozenset[str] = frozenset(
         DB_QUERY_TEXT,
         DB_RESPONSE_RETURNED_ROWS,
         CODE_FUNCTION_NAME,
+        HTTP_URL,
+        URL_FULL,
+        URL_QUERY,
     }
 )
 

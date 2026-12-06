@@ -52,7 +52,8 @@ services:
 
   jaeger:
     image: jaegertracing/all-in-one:latest
+    # Loopback only: the Jaeger UI and OTLP receivers are unauthenticated.
     ports:
-      - "16686:16686"  # Jaeger UI
-      - "4317:4317"    # OTLP gRPC
-      - "4318:4318"    # OTLP HTTP
+      - "127.0.0.1:16686:16686"  # Jaeger UI
+      - "127.0.0.1:4317:4317"    # OTLP gRPC
+      - "127.0.0.1:4318:4318"    # OTLP HTTP

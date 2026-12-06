@@ -48,6 +48,13 @@ DB_RESPONSE_RETURNED_ROWS: str = "db.response.returned_rows"
 # https://opentelemetry.io/docs/specs/semconv/registry/attributes/code/
 CODE_FUNCTION_NAME: str = "code.function.name"
 
+# HTTP / URL semantic convention attribute keys — set by the FastAPI
+# auto-instrumentation; named here so tracing.py can scrub them.
+# https://opentelemetry.io/docs/specs/semconv/registry/attributes/url/
+HTTP_URL: str = "http.url"
+URL_FULL: str = "url.full"
+URL_QUERY: str = "url.query"
+
 
 # ---------------------------------------------------------------------------
 # Span helpers

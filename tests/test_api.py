@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 from opentelemetry.trace import SpanKind
 
-from src.observability.spans import CODE_FUNCTION_NAME
+from src.observability.spans import CODE_FUNCTION_NAME, HTTP_URL
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -111,13 +111,22 @@ def test_handler_runs_inside_agent_span_under_server_span(
     assert dict(handler.attributes or {}) == {CODE_FUNCTION_NAME: function}
 
 
-def test_echo_span_does_not_record_message(
-    exporter: InMemorySpanExporter, client: TestClient
+@pytest.mark.parametrize(
+    "path", ["/api/v1/echo?msg=secret-ish&token=tok", "/api/v1/nope?msg=secret-ish"]
+)
+def test_query_string_reaches_no_span(
+    exporter: InMemorySpanExporter, client: TestClient, path: str
 ) -> None:
-    client.get("/api/v1/echo", params={"msg": "secret-ish"})
+    client.get(path)
 
-    handler = _span_named(exporter.get_finished_spans(), "api.echo")
-    assert "secret-ish" not in repr(dict(handler.attributes or {}))
+    spans = exporter.get_finished_spans()
+    assert spans
+    for span in spans:
+        attrs = repr(dict(span.attributes or {}))
+        assert "secret-ish" not in attrs, (span.name, attrs)
+        assert "tok" not in attrs, (span.name, attrs)
+    server = next(s for s in spans if s.kind is SpanKind.SERVER)
+    assert str((server.attributes or {})[HTTP_URL]).endswith(path.split("?")[0])
 
 
 def test_echo_validation_error_opens_no_handler_span(

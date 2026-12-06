@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,6 +18,10 @@ from src.api.main import app
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+# The app's lifespan would otherwise export to an OTLP collector that isn't
+# running and retry at interpreter exit; tests use the in-memory exporter.
+os.environ.setdefault("OTEL_EXPORTER", "none")
 
 
 @pytest.fixture()
