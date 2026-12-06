@@ -20,7 +20,8 @@ A production-quality LLM-driven coding harness over a minimal FastAPI + React sc
 - `develop → main` happens via a `release:` PR.
 - The pre-push gate is `just check` (lint + typecheck + architecture + tests). Run it before pushing.
 - For frontend changes, also run `just frontend-check`.
-- **Git author:** before the first commit, run `python .claude/hooks/set_git_identity.py` (SessionStart does this automatically). Commits must use `[project].authors[0]` from `pyproject.toml`, not `Cursor Agent <cursoragent@cursor.com>` — see `.cursor/rules/git-commit-identity.mdc`.
+- **Git author:** before the first commit, run `python .claude/hooks/set_git_identity.py` (SessionStart does this automatically). Commits use `[project].authors[0]` from `pyproject.toml` (the accountable maintainer), not `Cursor Agent <cursoragent@cursor.com>`; agent authorship is disclosed in the README's "How this was built" — see `.cursor/rules/git-commit-identity.mdc`.
+- **Branch names apply to agents too** — `<type>/<issue-number>-<kebab-title>`, never `cursor/*`.
 
 ## Code conventions
 
