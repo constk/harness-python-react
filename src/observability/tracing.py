@@ -6,6 +6,9 @@ import os
 from typing import TYPE_CHECKING
 
 from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import (
@@ -41,10 +44,6 @@ def setup_tracing() -> TracerProvider:
         provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter()))
     else:
         endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
-        from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (
-            OTLPSpanExporter,
-        )
-
         exporter = OTLPSpanExporter(endpoint=endpoint, insecure=True)
         provider.add_span_processor(BatchSpanProcessor(exporter))
 
@@ -63,13 +62,9 @@ def get_tracer(name: str) -> trace.Tracer:
 
 def instrument_fastapi(app: FastAPI) -> None:
     """Apply OpenTelemetry auto-instrumentation to a FastAPI application."""
-    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-
     FastAPIInstrumentor.instrument_app(app)
 
 
 def instrument_httpx() -> None:
     """Apply OpenTelemetry auto-instrumentation to httpx HTTP clients."""
-    from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
-
     HTTPXClientInstrumentor().instrument()
