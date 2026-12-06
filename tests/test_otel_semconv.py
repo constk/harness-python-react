@@ -28,6 +28,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 
 from src.observability import spans as spans_module
 from src.observability.spans import (
+    CODE_FUNCTION_NAME,
     DB_QUERY_TEXT,
     DB_RESPONSE_RETURNED_ROWS,
     GENAI_CONVERSATION_ID,
@@ -61,6 +62,7 @@ SEMCONV_KEYS: frozenset[str] = frozenset(
         GENAI_TOOL_CALL_RESULT,
         DB_QUERY_TEXT,
         DB_RESPONSE_RETURNED_ROWS,
+        CODE_FUNCTION_NAME,
     }
 )
 

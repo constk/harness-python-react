@@ -1,8 +1,9 @@
 """Span helper utilities and OTel semantic-convention attribute keys.
 
 Use semconv-defined attribute names where one exists. The full GenAI registry
-is at https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/
-and the DB registry at https://opentelemetry.io/docs/specs/semconv/database/.
+is at https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/,
+the DB registry at https://opentelemetry.io/docs/specs/semconv/database/, and
+the code registry at https://opentelemetry.io/docs/specs/semconv/registry/attributes/code/.
 
 Semconv-stable attribute keys live as module constants so a typo at the
 call site is a NameError, not a silently-different attribute.
@@ -42,6 +43,10 @@ GENAI_TOOL_CALL_RESULT: str = "gen_ai.tool.call.result"
 # https://opentelemetry.io/docs/specs/semconv/database/
 DB_QUERY_TEXT: str = "db.query.text"
 DB_RESPONSE_RETURNED_ROWS: str = "db.response.returned_rows"
+
+# Code semantic convention attribute keys
+# https://opentelemetry.io/docs/specs/semconv/registry/attributes/code/
+CODE_FUNCTION_NAME: str = "code.function.name"
 
 
 # ---------------------------------------------------------------------------

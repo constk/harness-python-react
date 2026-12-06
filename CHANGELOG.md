@@ -15,6 +15,7 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 ### Fixes
 
 - `Version bump check` now requires one bump per release cycle instead of one per PR: a PR that changes what ships (`feat`/`fix`/`refactor`, runtime paths, or the `[project]` table) must carry a version ahead of the newest `vX.Y.Z` tag; docs/chore/test PRs pass without bumping. Dependabot PRs touching only `.github/` are exempt, and Dependabot github-actions updates are grouped into one weekly PR.
+- FastAPI server spans were never emitted: `instrument_fastapi(app)` ran inside `lifespan`, after Starlette had already built the middleware stack. It now runs at module import. The `/api/v1/health` and `/api/v1/echo` handlers run in child `agent_span("api.*")` spans keyed on the semconv `code.function.name`.
 
 ## [0.3.6] - 2026-12-06
 
