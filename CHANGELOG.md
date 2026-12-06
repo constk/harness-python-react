@@ -12,7 +12,7 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 ## [Unreleased]
 
-## [0.3.5] - 2026-12-06
+## [0.3.6] - 2026-12-06
 
 ### Housekeeping
 
@@ -50,8 +50,8 @@ Future entries are drafted automatically by [release-drafter](.github/release-dr
 
 - This template was extracted from a prior LLM-coded project and generalised. The harness is the product; the scaffold exists so every gate has something to operate on.
 
-[Unreleased]: https://github.com/constk/harness-python-react/compare/v0.3.5...HEAD
-[0.3.5]: https://github.com/constk/harness-python-react/compare/v0.3.0...v0.3.5
+[Unreleased]: https://github.com/constk/harness-python-react/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/constk/harness-python-react/compare/v0.3.0...v0.3.6
 [0.3.0]: https://github.com/constk/harness-python-react/compare/v0.2.29...v0.3.0
 [0.2.29]: https://github.com/constk/harness-python-react/compare/v0.2.25...v0.2.29
 [0.2.25]: https://github.com/constk/harness-python-react/compare/v0.2.17...v0.2.25
