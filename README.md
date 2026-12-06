@@ -109,6 +109,10 @@ See [`docs/HARNESS.md`](docs/HARNESS.md) for the full umbrella. Highlights:
 - **Two meta-gates** that catch *drift in the gates themselves*: `Branch-protection contexts sync` (workflow jobs vs branch-protection JSON) and `Commit-type sync` (commitizen schema vs PR-title allowlist).
 - **CycloneDX SBOM attached to every release** for supply-chain attestation.
 
+## Track record
+
+**Snapshot as of v0.3.6 (December 2026): 86 merged PRs since April, excluding Dependabot and debugging branches. 17 were held by at least one gate before they could merge.**
+
 ## How this was built
 
 Most of the code and docs here were written by LLM coding agents — Cursor Cloud Agents and Claude Code — working under the maintainer's direction. The human part: deciding what to build, writing or approving each spec (a GitHub Issue), reviewing diffs and the agent review fleet's verdicts, owning the gates, and making every merge and release call. That split is the point of the harness: agent-written code clears the same mechanical bar as anything else.
