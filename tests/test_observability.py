@@ -5,14 +5,9 @@ from __future__ import annotations
 import json
 import logging
 from io import StringIO
+from typing import TYPE_CHECKING
 
-import pytest
 from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
-    InMemorySpanExporter,
-)
 
 from src.observability.logging import _JSONFormatter, setup_logging
 from src.observability.spans import (
@@ -20,25 +15,19 @@ from src.observability.spans import (
     GENAI_OPERATION_NAME,
     GENAI_REQUEST_MODEL,
     GENAI_TOOL_NAME,
+    HTTP_URL,
+    URL_FULL,
+    URL_QUERY,
     agent_span,
     set_span_attributes,
 )
+from src.observability.tracing import strip_query_from_server_span
 
-
-@pytest.fixture()
-def exporter() -> InMemorySpanExporter:
-    """Attach an in-memory span exporter to the (possibly pre-existing)
-    global tracer provider. Clears captured spans on entry so each test
-    sees a clean slate even when OTel's provider override has already
-    been set by a prior test."""
-    captured = InMemorySpanExporter()
-    provider = trace.get_tracer_provider()
-    if not isinstance(provider, TracerProvider):
-        provider = TracerProvider()
-        trace.set_tracer_provider(provider)
-    provider.add_span_processor(SimpleSpanProcessor(captured))
-    captured.clear()
-    return captured
+if TYPE_CHECKING:
+    import pytest
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+        InMemorySpanExporter,
+    )
 
 
 def test_agent_span_records(exporter: InMemorySpanExporter) -> None:
@@ -122,3 +111,26 @@ def test_setup_logging_attaches_json_handler(
     parsed = json.loads(line)
     assert parsed["message"] == "ping"
     assert parsed["level"] == "INFO"
+
+
+def test_strip_query_scrubs_new_and_old_url_semconv(
+    exporter: InMemorySpanExporter,
+) -> None:
+    with agent_span(
+        "server",
+        attributes={
+            HTTP_URL: "http://h/api/v1/echo?msg=x",
+            URL_FULL: "http://h/api/v1/echo?msg=x",
+            URL_QUERY: "msg=x",
+        },
+    ) as span:
+        strip_query_from_server_span(span, {})
+
+    attrs = dict(exporter.get_finished_spans()[0].attributes or {})
+    assert attrs[HTTP_URL] == "http://h/api/v1/echo"
+    assert attrs[URL_FULL] == "http://h/api/v1/echo"
+    assert attrs[URL_QUERY] == ""
+
+
+def test_strip_query_ignores_non_recording_span() -> None:
+    strip_query_from_server_span(trace.INVALID_SPAN, {})

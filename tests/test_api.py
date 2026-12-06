@@ -4,8 +4,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+from opentelemetry.trace import SpanKind
+
+from src.observability.spans import CODE_FUNCTION_NAME
+
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
+    from opentelemetry.sdk.trace import ReadableSpan
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+        InMemorySpanExporter,
+    )
 
 
 def test_health_returns_ok_with_version(client: TestClient) -> None:
@@ -68,3 +77,71 @@ def test_session_store_get_unknown_returns_none() -> None:
     assert store.get("does-not-exist") is None
     assert store.get_messages("does-not-exist") is None
     assert store.exists("does-not-exist") is False
+
+
+def _span_named(spans: tuple[ReadableSpan, ...], name: str) -> ReadableSpan:
+    matches = [s for s in spans if s.name == name]
+    assert len(matches) == 1, [s.name for s in spans]
+    return matches[0]
+
+
+@pytest.mark.parametrize(
+    ("path", "params", "span_name", "function"),
+    [
+        ("/api/v1/health", {}, "api.health", "src.api.routes.health"),
+        ("/api/v1/echo", {"msg": "hi"}, "api.echo", "src.api.routes.echo"),
+    ],
+)
+def test_handler_runs_inside_agent_span_under_server_span(
+    exporter: InMemorySpanExporter,
+    client: TestClient,
+    path: str,
+    params: dict[str, str],
+    span_name: str,
+    function: str,
+) -> None:
+    assert client.get(path, params=params).status_code == 200
+
+    spans = exporter.get_finished_spans()
+    handler = _span_named(spans, span_name)
+    server = _span_named(spans, f"GET {path}")
+    assert server.kind is SpanKind.SERVER
+    assert handler.parent is not None
+    assert handler.parent.span_id == server.context.span_id
+    assert dict(handler.attributes or {}) == {CODE_FUNCTION_NAME: function}
+
+
+@pytest.mark.parametrize(
+    ("path", "host"),
+    [
+        ("/api/v1/echo?msg=secret-ish&token=tok", None),
+        ("/api/v1/nope?msg=secret-ish&token=tok", None),
+        ("/api/v1/echo?msg=secret-ish&token=tok", "[bad"),
+        ("/api/v1/echo?msg=secret-ish&token=tok", "h#frag"),
+    ],
+)
+def test_query_string_reaches_no_span(
+    exporter: InMemorySpanExporter,
+    client: TestClient,
+    path: str,
+    host: str | None,
+) -> None:
+    client.get(path, headers={"Host": host} if host else None)
+
+    spans = exporter.get_finished_spans()
+    assert spans
+    for span in spans:
+        attrs = repr(dict(span.attributes or {}))
+        assert "secret-ish" not in attrs, (span.name, attrs)
+        assert "token=tok" not in attrs, (span.name, attrs)
+    assert any(s.kind is SpanKind.SERVER for s in spans)
+
+
+def test_echo_validation_error_opens_no_handler_span(
+    exporter: InMemorySpanExporter, client: TestClient
+) -> None:
+    assert client.get("/api/v1/echo").status_code == 422
+
+    names = [s.name for s in exporter.get_finished_spans()]
+    assert "GET /api/v1/echo" in names
+    assert "api.echo" not in names

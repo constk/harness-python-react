@@ -45,7 +45,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     setup_tracing()
     setup_logging()
     instrument_httpx()
-    instrument_fastapi(app)
     app.state.session_store = SessionStore()
     logger.info("harness-python-react API started (v%s)", _package_version())
     yield
@@ -71,3 +70,10 @@ app.add_middleware(
 )
 
 app.include_router(v1_router)
+
+# Must run before the first ASGI call: Starlette builds the middleware stack
+# on the lifespan event, and instrument_app only wraps build_middleware_stack,
+# so instrumenting inside `lifespan` silently produces no server spans. The
+# middleware resolves its tracer through the global proxy provider, so
+# setup_tracing() in `lifespan` still takes effect.
+instrument_fastapi(app)
