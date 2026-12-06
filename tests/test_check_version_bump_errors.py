@@ -1,0 +1,123 @@
+"""Error and exit-code paths of `.github/scripts/check_version_bump.py`.
+
+Sibling to `test_check_version_bump.py`, which covers the bump policy.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import TYPE_CHECKING
+
+import pytest
+
+from tests._version_bump_support import (
+    cvb,
+    pyproject_text,
+    set_event_payload,
+    stub_git,
+    write_repo,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+@pytest.fixture
+def fake_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    return write_repo(tmp_path, monkeypatch)
+
+
+def test_main_malformed_event_treated_as_untyped(
+    fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    event_file = fake_repo / "event.json"
+    event_file.write_text("{not json", encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_file))
+    monkeypatch.setenv("GITHUB_BASE_REF", "develop")
+    stub_git(monkeypatch, pyproject_text("1.6.6"), files=["src/a.py"], tags=["v1.6.6"])
+
+    assert cvb.main() == 1
+    assert "touches runtime paths" in capsys.readouterr().out
+
+
+def test_main_git_failure_exits_2(
+    fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("GITHUB_BASE_REF", "develop")
+    set_event_payload(monkeypatch, fake_repo, "feat: x")
+    stub_git(monkeypatch, pyproject_text("1.6.5"), files=["src/a.py"])
+
+    def boom() -> list[str]:
+        msg = "git tag --list failed: nope"
+        raise RuntimeError(msg)
+
+    monkeypatch.setattr(cvb, "release_tags", boom)
+    assert cvb.main() == 2
+    assert "git tag --list failed" in capsys.readouterr().out
+
+
+def test_main_release_prefix_exempt(
+    fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("GITHUB_BASE_REF", "main")
+    set_event_payload(monkeypatch, fake_repo, "release: v1.6.6 — harness")
+
+    def no_git(*_args: object) -> object:
+        msg = "release: PRs must not consult git"
+        raise AssertionError(msg)
+
+    monkeypatch.setattr(cvb, "git_show_at_base", no_git)
+    monkeypatch.setattr(cvb, "changed_files", no_git)
+    monkeypatch.setattr(cvb, "release_tags", no_git)
+
+    assert cvb.main() == 0
+    assert "release: PR" in capsys.readouterr().out
+
+
+def test_main_uv_lock_mismatch_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write_repo(tmp_path, monkeypatch, lock_version="1.6.5")  # stale lock
+    monkeypatch.setenv("GITHUB_BASE_REF", "develop")
+    set_event_payload(monkeypatch, tmp_path, "feat: stale lock")
+    stub_git(monkeypatch, pyproject_text("1.6.5"), files=["src/a.py"], tags=["v1.6.5"])
+
+    assert cvb.main() == 1
+    err = capsys.readouterr().out
+    assert "self-version disagree" in err
+
+
+def test_main_no_base_ref_skips(
+    fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Outside a PR run there is no GITHUB_BASE_REF; the gate degrades green.
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+    monkeypatch.delenv("GITHUB_EVENT_PATH", raising=False)
+    assert cvb.main() == 0
+    assert "skipping" in capsys.readouterr().out
+
+
+def test_main_parse_error_exits_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write_repo(
+        tmp_path,
+        monkeypatch,
+        pyproject='[project]\nname = "harness-python-react"\n# version missing\n',
+    )
+    monkeypatch.setenv("GITHUB_BASE_REF", "develop")
+    set_event_payload(monkeypatch, tmp_path, "feat: x")
+    stub_git(monkeypatch, pyproject_text("1.6.5"), files=["src/a.py"], tags=["v1.6.5"])
+
+    assert cvb.main() == 2
+    assert "::error::" in capsys.readouterr().out
+
+
+# Ensure the loader didn't accidentally leave os.environ polluted.
+def test_environ_unaffected_by_loader() -> None:
+    # Sanity: nothing the script does at import time touches os.environ.
+    assert "CHECK_VERSION_BUMP_LOADED" not in os.environ
