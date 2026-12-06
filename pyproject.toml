@@ -189,7 +189,7 @@ name = "cz_customize"
 schema = "<type>(<scope>): <subject>"
 schema_pattern = '^(feat|fix|docs|test|refactor|chore|release)(\([\w\-]+\))?!?:\s++(?![A-Z][a-z]).+'
 bump_pattern = '^(feat|fix|refactor)'
-bump_map = {feat = "MINOR", fix = "PATCH", refactor = "PATCH", chore = "PATCH", docs = "PATCH", test = "PATCH"}
+bump_map = {feat = "MINOR", fix = "PATCH", refactor = "PATCH"}
 example = "feat: add an example feature"
 info = "See docs/DEVELOPMENT.md#commit-messages for the allowed prefixes."
 

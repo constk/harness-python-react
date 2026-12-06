@@ -166,7 +166,7 @@ Every push and every PR triggers GitHub Actions. **21 required contexts** must p
 | `Lint PR title` | Conventional-commit prefix + lowercase-or-initialism subject. |
 | `Commit-type sync` | Asserts commitizen schema and `pr-title.yml` agree on both the type allowlist and the subject-case constraint. |
 | `Branch-protection contexts sync` | Asserts every workflow job is listed in `.github/branch-protection/{develop,main}.json` (or in the script's `EXEMPT_WORKFLOWS` map). |
-| `Version bump check` | When a PR changes what ships (`feat`/`fix`/`refactor`, or runtime paths), `pyproject.toml` `[project].version` is ahead of the newest `vX.Y.Z` tag — one bump per release cycle. `uv.lock` self-version always matches. `release:` and Dependabot PRs exempt. |
+| `Version bump check` | When a PR changes what ships (`feat`/`fix`/`refactor`, or runtime paths), `pyproject.toml` `[project].version` is ahead of the newest `vX.Y.Z` tag — one bump per release cycle. `feat` needs MAJOR.MINOR ahead. `uv.lock` self-version always matches. Dependabot PRs touching only `.github/` exempt; `release:` PRs exempt but must be ahead of the newest tag. |
 | `Tests required` | `feat:`/`fix:` PRs that touch `src/` must touch `tests/`. Other prefixes get a warn-only. |
 | `File length` | `*.py` files in `src/`, `tests/`, `eval/`, `.github/scripts/` capped at 300 lines. Function caps via ruff `PLR0915`/`PLR0912` (50 stmts / 12 branches). |
 | `src/ README audit` | Every `src/` package with code has a README ≥ 200 bytes containing `## Key interfaces` (or `## Public surface`). |

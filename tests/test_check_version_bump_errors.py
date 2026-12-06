@@ -56,22 +56,47 @@ def test_main_git_failure_exits_2(
     assert "git tag --list failed" in capsys.readouterr().out
 
 
-def test_main_release_prefix_exempt(
-    fake_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    ("tags", "rc"),
+    [(["v1.6.5"], 0), ([], 0), (["v1.6.6"], 1)],
+    ids=["ahead-of-tag", "no-tags", "tag-already-exists"],
+)
+def test_main_release_pr_needs_only_a_new_tag(
+    fake_repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tags: list[str],
+    rc: int,
 ) -> None:
     monkeypatch.setenv("GITHUB_BASE_REF", "main")
     set_event_payload(monkeypatch, fake_repo, "release: v1.6.6 — harness")
 
-    def no_git(*_args: object) -> object:
-        msg = "release: PRs must not consult git"
+    def no_diff(*_args: object) -> object:
+        msg = "release: PRs must not consult the base diff"
         raise AssertionError(msg)
 
-    monkeypatch.setattr(cvb, "git_show_at_base", no_git)
-    monkeypatch.setattr(cvb, "changed_files", no_git)
-    monkeypatch.setattr(cvb, "release_tags", no_git)
+    monkeypatch.setattr(cvb, "git_show_at_base", no_diff)
+    monkeypatch.setattr(cvb, "changed_files", no_diff)
+    monkeypatch.setattr(cvb, "release_tags", lambda: tags)
 
-    assert cvb.main() == 0
-    assert "release: PR" in capsys.readouterr().out
+    assert cvb.main() == rc
+    out = capsys.readouterr().out
+    assert "release: PR" in out
+    assert ("the tag exists" in out) is (rc == 1)
+
+
+def test_changed_files_reads_nul_separated_paths(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[list[str]] = []
+
+    def fake_output(args: list[str], **_kw: object) -> str:
+        calls.append(args)
+        return "src/caf\u00e9.py\0README.md\0"
+
+    monkeypatch.setattr(cvb.subprocess, "check_output", fake_output)
+    assert cvb.changed_files("develop") == ["src/caf\u00e9.py", "README.md"]
+    assert "-z" in calls[0]
 
 
 def test_main_uv_lock_mismatch_fails(

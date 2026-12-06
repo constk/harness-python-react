@@ -157,10 +157,12 @@ Audited by the `Version bump check` CI job (`.github/scripts/check_version_bump.
 A PR changes what ships — and so needs the version ahead of the last release — when any of these hold:
 
 - its title type is `feat:`, `fix:` or `refactor:`;
-- it touches `src/`, `frontend/src/`, `Dockerfile`, `uv.lock`, or `frontend/package*.json`;
+- it touches `src/`, `frontend/src/`, `frontend/public/`, any `Dockerfile*`, `uv.lock`, `frontend/package*.json`, `frontend/index.html` or `frontend/vite.config.ts`;
 - it changes the `[project]` table of `pyproject.toml` (dependencies, `requires-python`, …) other than `version`.
 
-`docs:`, `chore:`, `ci:` and `test:` PRs that touch none of those pass without a bump. Exempt outright: `release:` PRs (the dev version IS the release version) and Dependabot PRs (Dependabot cannot hand-edit `pyproject.toml` + `uv.lock`). When a bump is needed, direction follows commitizen's `bump_map` in `pyproject.toml` — `feat:` is MINOR, `fix:`/`refactor:` PATCH; the gate checks only that the version is ahead, not by how much. With no release tag in the checkout, the gate falls back to "differs from the base branch".
+`docs:`, `chore:`, `ci:` and `test:` PRs that touch none of those pass without a bump. Dependabot PRs are exempt while every file they change is under `.github/` (Dependabot cannot hand-edit `pyproject.toml` + `uv.lock`); a human commit that adds runtime changes to a Dependabot branch puts it back under the normal rules.
+
+Direction follows commitizen's `bump_map` in `pyproject.toml`: a `feat:` PR needs MAJOR.MINOR ahead of the last release (so a cycle that only bumped PATCH must bump MINOR before a feature lands); `fix:`/`refactor:` and path-triggered bumps need any increase. `release:` PRs skip the requirement (the dev version IS the release version) but must still be ahead of the newest tag, so a cycle with nothing to ship can't re-release an existing tag. With no release tag in the checkout — or a pre-release head version such as `0.4.0rc1` — the gate falls back to "differs from the base branch".
 
 The `uv.lock` self-version is hand-edited (one line); avoid `uv lock` mid-PR because it would re-resolve transitive deps and pull in unintended upgrades. The `Version bump check` gate enforces both halves.
 

@@ -69,7 +69,7 @@ def fake_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     ("title", "author", "base", "files", "tags", "rc", "expected"),
     [
         pytest.param(
-            "feat: add thing",
+            "fix: add thing",
             "constk",
             "1.6.5",
             ["src/a.py"],
@@ -77,6 +77,26 @@ def fake_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             0,
             "1.6.6 is ahead of release v1.6.5",
             id="ahead-of-release",
+        ),
+        pytest.param(
+            "feat: add thing",
+            "constk",
+            "1.6.6",
+            ["src/a.py"],
+            ["v1.6.5"],
+            1,
+            "this PR needs a MINOR bump",
+            id="feat-needs-minor",
+        ),
+        pytest.param(
+            "feat: add thing",
+            "constk",
+            "1.6.6",
+            ["src/a.py"],
+            ["v1.5.9"],
+            0,
+            "1.6.6 is ahead of release v1.5.9",
+            id="feat-minor-ahead",
         ),
         pytest.param(
             # develop already bumped to 1.6.6 earlier this cycle.
@@ -202,7 +222,9 @@ def test_main_dependabot_with_stale_lock_still_fails(
     set_event_payload(
         monkeypatch, fake_repo, "chore(deps): bump x", author="dependabot[bot]"
     )
-    stub_git(monkeypatch, pyproject_text("1.6.6"), files=["uv.lock"], tags=["v1.6.6"])
+    stub_git(
+        monkeypatch, pyproject_text("1.6.6"), files=[".github/a.yml"], tags=["v1.6.6"]
+    )
 
     assert cvb.main() == 1
     assert "self-version disagree" in capsys.readouterr().out

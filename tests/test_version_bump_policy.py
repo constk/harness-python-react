@@ -120,7 +120,13 @@ def test_project_table_ignores_tool_config() -> None:
 @pytest.mark.parametrize(
     "title,author,files,project_changed,required",
     [
-        ("chore(deps): bump x", "dependabot[bot]", ["src/a.py"], False, False),
+        ("chore(deps): bump x", "dependabot[bot]", [".github/a.yml"], False, False),
+        ("chore(deps): bump x", "dependabot[bot]", ["src/a.py"], False, True),
+        ("chore: compose", "constk", ["frontend/Dockerfile"], False, True),
+        ("chore: image", "constk", ["Dockerfile.prod"], False, True),
+        ("chore: html", "constk", ["frontend/index.html"], False, True),
+        ("chore: vite", "constk", ["frontend/vite.config.ts"], False, True),
+        ("chore: icon", "constk", ["frontend/public/favicon.svg"], False, True),
         ("docs: tidy readme", "constk", ["README.md", "docs/X.md"], False, False),
         ("chore: ci tweak", "constk", [".github/workflows/ci.yml"], False, False),
         ("test: more cases", "constk", ["tests/test_a.py"], False, False),
@@ -150,3 +156,40 @@ def test_bump_requirement(
     )
     assert got is required
     assert reason
+
+
+# ---------- is_ahead / version_is_ahead ----------
+
+
+@pytest.mark.parametrize(
+    ("head", "last", "minor", "expected"),
+    [
+        ((0, 3, 7), (0, 3, 6), False, True),
+        ((0, 3, 6), (0, 3, 6), False, False),
+        ((0, 3, 7), (0, 3, 6), True, False),
+        ((0, 4, 0), (0, 3, 6), True, True),
+        ((1, 0, 0), (0, 9, 9), True, True),
+    ],
+)
+def test_is_ahead(
+    head: tuple[int, int, int],
+    last: tuple[int, int, int],
+    minor: bool,
+    expected: bool,
+) -> None:
+    assert vbp.is_ahead(head, last, minor=minor) is expected
+
+
+def test_version_is_ahead_feat_needs_minor(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        vbp.version_is_ahead("0.3.7", "0.3.7", "develop", (0, 3, 6), minor=True)
+        is False
+    )
+    assert "needs a MINOR bump" in capsys.readouterr().out
+
+
+def test_version_is_ahead_prerelease_head_falls_back_to_base(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert vbp.version_is_ahead("0.4.0rc1", "0.3.7", "develop", (0, 3, 6)) is True
+    assert "Version bumped: 0.3.7 -> 0.4.0rc1" in capsys.readouterr().out

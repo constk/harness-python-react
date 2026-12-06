@@ -5,18 +5,21 @@ Per `docs/DEVELOPMENT.md`, the version moves once per release cycle, not
 once per PR. A PR *requires* a bump only when it changes what ships:
 
 - its title type is `feat`, `fix`, or `refactor`; or
-- it touches runtime paths (`src/`, `frontend/src/`, `Dockerfile`,
-  `uv.lock`, `frontend/package*.json`); or
+- it touches runtime paths (`src/`, `frontend/src/`, `frontend/public/`,
+  any `Dockerfile*`, `uv.lock`, `frontend/package*.json`,
+  `frontend/index.html`, `frontend/vite.config.ts`); or
 - it changes the `[project]` table of `pyproject.toml` (other than
   `version`) — dependencies, `requires-python`, entry points.
 
 "Bumped" means `[project] version` is strictly greater than the newest
-`vX.Y.Z` release tag. Once one PR in a cycle has bumped (usually the
-post-release rollup), later PRs in the same cycle pass without bumping
-again. Without a release tag, the comparison falls back to the base branch.
+`vX.Y.Z` release tag (MAJOR.MINOR greater for a `feat` PR). Once one PR in
+a cycle has bumped (usually the post-release rollup), later PRs in the same
+cycle pass without bumping again. Without a release tag, the comparison
+falls back to the base branch.
 
 Exempt from the bump requirement: `release:` PRs (the dev version IS the
-release version) and Dependabot PRs (Dependabot cannot hand-edit
+release version, but it must still be ahead of the newest tag) and
+Dependabot PRs that only touch `.github/` (Dependabot cannot hand-edit
 `pyproject.toml` + `uv.lock`).
 
 Always enforced, exempt or not: `uv.lock`'s `[[package]] name =
@@ -54,10 +57,12 @@ from pathlib import Path
 
 from version_bump_policy import (
     bump_requirement,
+    commit_type,
     is_release_pr,
     latest_release,
     parse_semver,
     project_table_changed,
+    version_is_ahead,
 )
 
 PYPROJECT = Path("pyproject.toml")
@@ -131,6 +136,7 @@ def changed_files(base_ref: str) -> list[str]:
                 "git",
                 "diff",
                 "--name-only",
+                "-z",  # unquoted paths: core.quotePath would hide non-ASCII
                 f"origin/{base_ref}...HEAD",
             ],
             text=True,
@@ -142,7 +148,7 @@ def changed_files(base_ref: str) -> list[str]:
             f"{e.stderr.strip() or e.returncode}"
         )
         raise RuntimeError(msg) from e
-    return [line for line in out.splitlines() if line.strip()]
+    return [name for name in out.split("\0") if name]
 
 
 def release_tags() -> list[str]:
@@ -186,38 +192,6 @@ def pr_author_from_event() -> str | None:
     return login if isinstance(login, str) else None
 
 
-def version_is_ahead(
-    head_pp: str,
-    base_pp: str,
-    base_ref: str,
-    last: tuple[int, int, int] | None,
-) -> bool:
-    """Is `head_pp` ahead of the last release (or of base, with no tags)?"""
-    head_v = parse_semver(head_pp)
-    if last is not None and head_v is not None:
-        last_s = ".".join(map(str, last))
-        if head_v > last:
-            print(f"Version {head_pp} is ahead of release v{last_s} OK")
-            return True
-        print(
-            f"::error::pyproject version {head_pp} is not ahead of the latest "
-            f"release v{last_s}. Bump [project] version (PATCH for "
-            "fix/refactor, MINOR for feat) and the self-version line in "
-            "uv.lock. One bump per release cycle — see "
-            "docs/DEVELOPMENT.md#version-bump-policy."
-        )
-        return False
-    if head_pp == base_pp:
-        print(
-            f"::error::pyproject version unchanged from {base_ref} ({head_pp}) "
-            "and no vX.Y.Z release tag to compare against. Bump [project] "
-            "version and the uv.lock self-version line."
-        )
-        return False
-    print(f"Version bumped: {base_pp} -> {head_pp} OK")
-    return True
-
-
 def main() -> int:
     base_ref = os.environ.get("GITHUB_BASE_REF")
     if not base_ref:
@@ -241,6 +215,18 @@ def main() -> int:
 
     if is_release_pr(title):
         print(f"release: PR — version bump not required ({title!r})")
+        try:
+            last = latest_release(release_tags())
+        except RuntimeError as e:
+            print(f"::error::{e}")
+            return 2
+        head_v = parse_semver(head_pp)
+        if last is not None and head_v is not None and not head_v > last:
+            print(
+                f"::error::release: PR version {head_pp} is not ahead of the "
+                f"latest release v{'.'.join(map(str, last))}; the tag exists."
+            )
+            failed = True
     else:
         try:
             base_text = git_show_at_base(PYPROJECT, base_ref)
@@ -260,7 +246,9 @@ def main() -> int:
             print(f"Version bump not required: {reason}.")
         else:
             print(f"Version bump required: {reason}.")
-            failed = not version_is_ahead(head_pp, base_pp, base_ref, last)
+            failed = not version_is_ahead(
+                head_pp, base_pp, base_ref, last, minor=commit_type(title) == "feat"
+            )
 
     if head_pp != head_lock:
         print(
